@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Canvas } from '@react-three/fiber';
 import { ArrowLeft, ArrowRight, CalendarDays, Layers, Maximize2, Pause, Play, UserRound } from 'lucide-react';
 import type { Product } from '@/lib/data';
-import { artistGallery } from '@/lib/artist-gallery';
+import { selectMuseumArtworks } from './select-museum-artworks';
 import GalleryScene from './gallery-scene';
 import GalleryEffects from './gallery-effects';
 import type { GalleryArtwork } from './immersive-gallery';
@@ -24,7 +24,7 @@ export default function HomeGalleryShowcase({products}:{products:Product[]}){
     const dialog = closeLook.current;
     if (inspection && dialog && !dialog.open) dialog.showModal();
   }, [inspection]);
-  const artworks=useMemo<GalleryArtwork[]>(()=>{const live=products.slice(0,8).map(p=>({id:p.id,slug:p.slug,title:p.title,artist:'CC Art Works',description:p.description||'Original handmade artwork',medium:p.medium||'Hand-painted original',dimensions:p.dimensions||'Ask the studio',price:Number(p.price),available:p.available,image:p.image_url||'/artist-gallery/traditional-portrait-hd.png',purchasable:true}));const used=new Set(live.map(a=>a.image));const archive=artistGallery.filter(a=>!used.has(a.image)).map((a,i)=>({id:`home-archive-${i}`,title:a.title,artist:'CC Art Works',description:a.alt,medium:a.category,dimensions:'Custom sizes available',price:0,available:true,image:a.image,purchasable:false}));return[...live,...archive].slice(0,8)},[products]);
+  const artworks = useMemo(() => selectMuseumArtworks(products), [products]);
   const[stop,setStop]=useState(0),[ready,setReady]=useState(false),[moving,setMoving]=useState(true),[paused,setPaused]=useState(false);const timer=useRef<number|null>(null);const reduced=useMemo(()=>typeof window!=='undefined'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches,[]);const compact=useMemo(()=>typeof window!=='undefined'&&window.matchMedia('(max-width: 800px)').matches,[]);const viewingTime=5000,movementTime=compact?2.8:2.3;
   const clear=useCallback(()=>{if(timer.current)window.clearTimeout(timer.current);timer.current=null},[]);const arrived=useCallback((index:number)=>{setMoving(false);clear();if(!paused)timer.current=window.setTimeout(()=>{setMoving(true);setStop((index+1)%artworks.length)},viewingTime)},[artworks.length,clear,paused,viewingTime]);
   const [fallback, setFallback] = useState(false);

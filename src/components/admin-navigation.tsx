@@ -22,6 +22,7 @@ import {
 const primaryItems = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard },
   { href: '/admin/orders', label: 'Orders', icon: ClipboardList },
+  { href: '/admin/operations', label: 'Store operations', icon: FileCheck2 },
   { href: '/admin/products', label: 'Paintings', icon: Image },
   { href: '/admin/custom-orders', label: 'Custom requests', icon: WandSparkles },
   { href: '/admin/messages', label: 'Messages', icon: Mail },

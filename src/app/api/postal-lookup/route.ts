@@ -4,7 +4,7 @@ export async function GET(request: Request) {
 
   try {
     const response = await fetch('https://api.postalpincode.in/pincode/' + pin, {
-      signal: AbortSignal.timeout(850),
+      signal: AbortSignal.timeout(4000),
       next: { revalidate: 86400 },
     });
     if (!response.ok) throw new Error('Postal service unavailable');

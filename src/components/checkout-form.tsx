@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { useCart } from './cart-store';
 import RazorpayPayButton from './razorpay-pay-button';
 import CheckoutPromotionCode from './checkout-promotion-code';
+import { recordCheckoutDiagnostic } from '@/lib/checkout-diagnostics';
 
 
 
@@ -35,6 +36,7 @@ export default function CheckoutForm({ identity, razorpayReady }: { razorpayRead
   const submitting = useRef(false);
   const attempt = useRef<{ scope: string; key: string; confirmed?: boolean } | null>(null);
   const quoteVersion = useRef(0);
+  const lastAutofill = useRef<{ city: string; state: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const [error, setError] = useState('');
@@ -56,6 +58,7 @@ export default function CheckoutForm({ identity, razorpayReady }: { razorpayRead
     const form = new FormData(event.currentTarget);
     submitting.current = true;
     setBusy(true); setError('');
+    recordCheckoutDiagnostic('checkout_started');
     try {
 
       if (!db) { setError('Ordering is temporarily unavailable. Please try again.'); return; }
@@ -67,8 +70,8 @@ export default function CheckoutForm({ identity, razorpayReady }: { razorpayRead
       if (authError || !auth.user) { router.push('/account?returnTo=checkout'); return; }
 
       const submittedPaymentMethod = String(form.get('payment_method') || 'to_be_arranged');
-      if (submittedPaymentMethod === 'razorpay' && (!deliveryQuote?.priced || deliveryQuote.pin !== String(form.get('postal_code') || '').trim())) { setError('Enter a supported Bengaluru PIN code to confirm delivery pricing before paying online.'); return; }
-      if (submittedPaymentMethod === 'razorpay' && giftWrap) { setError('The studio must confirm gift wrapping before online payment. Choose another payment preference for now.'); return; }
+      if (submittedPaymentMethod === 'razorpay' && (!deliveryQuote?.priced || deliveryQuote.pin !== String(form.get('postal_code') || '').trim())) { recordCheckoutDiagnostic('delivery_unpriced'); setError('Enter a supported Bengaluru PIN code to confirm delivery pricing before paying online.'); return; }
+      if (submittedPaymentMethod === 'razorpay' && giftWrap) { recordCheckoutDiagnostic('gift_wrap_requires_quote'); setError('The studio must confirm gift wrapping before online payment. Choose another payment preference for now.'); return; }
       const details: Record<string,string|boolean> = Object.fromEntries(['customer_name','customer_email','phone','address_line1','address_line2','city','state','postal_code','country','delivery_notes','payment_method','scheduled_delivery_date'].map(name => [name, String(form.get(name) || '').trim()]));
       details.delivery_method = 'shipping';
       Object.assign(details,{hide_price_in_package:form.get('hide_price_in_package')==='on',handwritten_note:form.get('handwritten_note')==='on',whatsapp_opt_in:form.get('whatsapp_opt_in')==='on'});
@@ -97,9 +100,11 @@ export default function CheckoutForm({ identity, razorpayReady }: { razorpayRead
 
       });
 
-      if (orderError) { setError(orderError.message.includes('SOLD') ? 'One of these paintings is no longer available. Refresh your cart and try again.' : orderError.message.includes('PRICE_ON_REQUEST') ? 'A painting in your cart needs a custom quote. Please remove it and contact the studio.' : orderError.message.includes('PROMO_FIRST_ORDER_ONLY') ? 'WELCOME10 is only available on your first order. Remove the coupon or use another offer.' : orderError.message.includes('PROMO_') ? 'That coupon is no longer available. Review the code and try again.' : 'We could not place your order. Please check your details and try again.'); return; }
+      if (orderError) { recordCheckoutDiagnostic(orderError.message.includes('SOLD') ? 'item_unavailable' : orderError.message.includes('PRICE_ON_REQUEST') ? 'price_requires_quote' : orderError.message.includes('PROMO_') ? 'coupon_rejected' : 'order_rejected'); setError(orderError.message.includes('SOLD') ? 'One of these paintings is no longer available. Refresh your cart and try again.' : orderError.message.includes('PRICE_ON_REQUEST') ? 'A painting in your cart needs a custom quote. Please remove it and contact the studio.' : orderError.message.includes('PROMO_FIRST_ORDER_ONLY') ? 'WELCOME10 is only available on your first order. Remove the coupon or use another offer.' : orderError.message.includes('PROMO_') ? 'That coupon is no longer available. Review the code and try again.' : 'We could not place your order. Please check your details and try again.'); return; }
 
       const id = typeof data === 'string' ? data : (data as { id?: string } | null)?.id;
+      if (id) recordCheckoutDiagnostic('order_received', id);
+      else recordCheckoutDiagnostic('order_confirmation_failed');
 
       if (!id) { setError('The order was received but we could not confirm its number. Check Your orders before trying again.'); router.refresh(); return; }
 
@@ -115,6 +120,7 @@ export default function CheckoutForm({ identity, razorpayReady }: { razorpayRead
       try { sessionStorage.removeItem(scope); } catch { /* Storage may be unavailable. */ }
       router.refresh();
     } catch {
+      recordCheckoutDiagnostic('order_confirmation_failed');
       setError('We could not confirm your order. Try again to recover the same checkout.');
     } finally {
       if (!attempt.current?.confirmed) {
@@ -176,16 +182,25 @@ export default function CheckoutForm({ identity, razorpayReady }: { razorpayRead
           }
           const city = input.form?.elements.namedItem('city');
           const state = input.form?.elements.namedItem('state');
-          if (!/^[1-9][0-9]{5}$/.test(pin) || !(city instanceof HTMLInputElement) || !(state instanceof HTMLInputElement)) return;
+          if (!(city instanceof HTMLInputElement) || !(state instanceof HTMLInputElement)) return;
+          if (lastAutofill.current) {
+            if (city.value === lastAutofill.current.city) city.value = '';
+            if (state.value === lastAutofill.current.state) state.value = '';
+            lastAutofill.current = null;
+          }
+          if (!/^[1-9][0-9]{5}$/.test(pin)) return;
           const previousCity = city.value, previousState = state.value;
           try {
-            const response = await fetch('/api/postal-lookup?pin=' + pin, { signal: AbortSignal.timeout(1000) });
+            const response = await fetch('/api/postal-lookup?pin=' + pin, { signal: AbortSignal.timeout(5500) });
             if (!response.ok) throw new Error();
             const address = await response.json();
+            if (typeof address.city !== "string" || typeof address.state !== "string") return;
             if (version !== quoteVersion.current || !input.isConnected || input.value.trim() !== pin) return;
             if (city.value === previousCity) city.value = address.city;
             if (state.value === previousState) state.value = address.state;
+            lastAutofill.current = address;
           } catch {
+            if (version === quoteVersion.current) recordCheckoutDiagnostic('delivery_lookup_failed');
             // Keep the editable address fields available if lookup fails.
           }
         }}/></label>

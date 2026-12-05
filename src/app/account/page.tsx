@@ -10,17 +10,28 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const db = url && key ? createBrowserClient(url, key) : null;
 type Mode = 'email' | 'phone';
 
+function normalizePhone(input: string) {
+  const number = input.trim().replace(/[\s()-]/g, '');
+  if (/^[6-9]\d{9}$/.test(number)) return '+91' + number;
+  if (/^91[6-9]\d{9}$/.test(number)) return '+' + number;
+  return /^\+[1-9]\d{7,14}$/.test(number) ? number : null;
+}
+
 function authErrorMessage(error: { code?: string; message: string }, mode: Mode) {
   const message = error.message.toLowerCase();
 
-  if (error.code === 'otp_disabled' || message.includes('signups not allowed for otp') || message.includes('otp is disabled')) {
-    return 'This email may not have a customer account yet. Choose “Create an account” below, then request a new code. If you already have an account, use the email you signed up with.';
-  }
-  if (mode === 'phone' && (message.includes('sms') || message.includes('phone'))) {
-    return 'Mobile codes are not configured yet. Use Email code, or contact the studio to enable SMS delivery.';
-  }
-  if (message.includes('rate limit') || message.includes('too many')) {
+  if (error.code?.includes('rate_limit') || message.includes('rate limit') || message.includes('too many')) {
     return 'Too many code requests. Please wait a few minutes, then try again.';
+  }
+  if (error.code === 'otp_expired' || message.includes('token has expired')) {
+    return 'That code is incorrect or expired. Check the latest code or request another.';
+  }
+
+  if (error.code === 'otp_disabled' || message.includes('signups not allowed for otp') || message.includes('otp is disabled')) {
+    return `Use the ${mode === 'phone' ? 'mobile number' : 'email'} you signed up with, or choose “Create an account” if you’re new.`;
+  }
+  if (mode === 'phone' && (['phone_provider_disabled', 'sms_provider_not_found', 'sms_send_failed'].includes(error.code ?? '') || message.includes('unsupported phone provider'))) {
+    return 'We couldn’t send an SMS right now. Try again later or use Email code.';
   }
 
   return error.message;
@@ -76,7 +87,8 @@ export default function Account() {
     if (busy || (otpSent && Date.now() < resendUntil)) return;
     if (!db) { setMessage('Account sign-in is temporarily unavailable.'); return; }
     setBusy(true); setMessage('');
-    const value = identifier.trim();
+    const value = mode === 'phone' ? normalizePhone(identifier) : identifier.trim();
+    if (!value) { setBusy(false); setMessage('Enter a 10-digit Indian mobile number or include the international country code.'); return; }
     if (intent === 'sign-up' && name.trim().length < 2) { setBusy(false); setMessage('Enter your full name.'); return; }
     const isResend = otpSent;
     if (!isResend) setOtp('');
@@ -101,12 +113,14 @@ export default function Account() {
 
   async function verifyCode(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!db) return;
+    if (!db || busy || !otpSent) return;
+    const value = mode === 'phone' ? normalizePhone(identifier) : identifier.trim();
+    if (!value) { setMessage('Check the mobile number and request a new code.'); return; }
     setBusy(true); setMessage('');
     try {
       const { data, error } = mode === 'email'
-        ? await db.auth.verifyOtp({ email: identifier.trim(), token: otp.trim(), type: 'email' })
-        : await db.auth.verifyOtp({ phone: identifier.trim(), token: otp.trim(), type: 'sms' });
+        ? await db.auth.verifyOtp({ email: value, token: otp.trim(), type: 'email' })
+        : await db.auth.verifyOtp({ phone: value, token: otp.trim(), type: 'sms' });
       if (error) setMessage(authErrorMessage(error, mode));
       else {
         const params = new URLSearchParams(window.location.search);
