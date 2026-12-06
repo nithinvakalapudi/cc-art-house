@@ -44,7 +44,7 @@ function poseFor(index: number, mobileQuality = false, wallDetails = false, focu
   if (wallDetails) {
     const direction = left ? 1 : -1;
     const offset = mobileQuality && focusWallText ? 2.8 : 1.4;
-    const distance = mobileQuality ? 1.35 : -.95;
+    const distance = mobileQuality ? 1.08 : -.95;
     return lookPose(new THREE.Vector3(left ? distance : -distance, 1.77, z + direction * offset), new THREE.Vector3(left ? -4.73 : 4.73, 1.77, z + direction * offset));
   }
   const aisleOffset = mobileQuality ? .65 : 1.12;
@@ -154,7 +154,7 @@ export default function GalleryScene({ manual = false, walkInput, artworks, targ
     {!reducedMotion && !mobileQuality && <DustMotes />}
     {wallDetails && artworks[targetStop] && <ArtworkWallText art={artworks[targetStop]} index={targetStop} compact={mobileQuality} visible={arrivedStop === targetStop} onSelect={onLabelSelect} />}
     {artworks.map((art, index) => <ArtworkFrame key={art.id} art={art} index={index} highlighted={targetStop === index} illuminated={arrivedStop === index && targetStop === index} showHotspot={showHotspot && focusedStop === index} onSelect={() => onSelect(index)} />)}
-    {!mobileQuality && <ContactShadows position={[0, .025, -10]} opacity={.36} scale={42} blur={2.6} far={15} />}
+    {!mobileQuality && <ContactShadows frames={1} position={[0, .025, -10]} opacity={.36} scale={42} blur={2.6} far={15} />}
   </>;
 }
 
@@ -208,7 +208,7 @@ function useMarble(light = false) {
 function MuseumShell({ mobileQuality }: { mobileQuality: boolean }) {
   const marble = useMarble();
   return <group>
-    <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -10]}><planeGeometry args={[10, 40]} /><MeshReflectorMaterial key={marble?.uuid ?? "untextured"} map={marble} color="#ffffff" roughness={.36} metalness={.04} mirror={.26} resolution={mobileQuality ? 128 : 512} blur={mobileQuality ? [0, 0] : [500, 130]} mixBlur={.9} mixStrength={.85} /></mesh>
+    <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -10]}><planeGeometry args={[10, 40]} />{mobileQuality ? <meshStandardMaterial map={marble} roughness={.42} metalness={.08} /> : <MeshReflectorMaterial key={marble?.uuid ?? "untextured"} map={marble} color="#ffffff" roughness={.36} metalness={.04} mirror={.26} resolution={256} blur={[250, 65]} mixBlur={.9} mixStrength={.85} />}</mesh>
     <mesh receiveShadow position={[-5.1, 2.7, -10]} rotation={[0, Math.PI / 2, 0]}><planeGeometry args={[40, 5.4]} /><meshStandardMaterial color="#171e2b" roughness={.9} /></mesh>
     <mesh receiveShadow position={[5.1, 2.7, -10]} rotation={[0, -Math.PI / 2, 0]}><planeGeometry args={[40, 5.4]} /><meshStandardMaterial color="#171e2b" roughness={.9} /></mesh>
     {[{ z: -15.3, length: 29.4 }, { z: 7.3, length: 5.4 }].map(({ z, length }) => (
@@ -657,7 +657,7 @@ function MuseumFinale() {
   useEffect(() => {
     let active = true;
     let relief: THREE.CanvasTexture | undefined;
-    const texture = new THREE.TextureLoader().load('/museum-finale.png', loaded => {
+    const texture = new THREE.TextureLoader().load('/museum-finale.webp', loaded => {
       if (!active) return;
       loaded.colorSpace = THREE.SRGBColorSpace;
       const canvas = document.createElement('canvas');
@@ -719,7 +719,10 @@ function ArtworkFrame({ art, index, highlighted, illuminated, showHotspot, onSel
   useEffect(() => {
     let active = true;
     const loader = new THREE.TextureLoader();
-    const pending = loader.load(art.image, image => {
+    const wallImage = art.image === '/artist-gallery/traditional-portrait-hd.png'
+      ? '/artist-gallery/traditional-portrait-optimized.webp'
+      : art.image;
+    const pending = loader.load(wallImage, image => {
       if (!active) {
         image.dispose();
         return;
@@ -842,18 +845,19 @@ function ArtworkWallText({ art, index, compact, visible, onSelect }: {
     ctx.font = compact ? 'bold 90px Georgia' : '74px Georgia';
     paragraph(art.title, 100, compact ? 88 : 78, 2);
     ctx.fillRect(54, 208, 126, 4);
-    ctx.font = compact ? 'bold 44px Georgia' : '34px Georgia';
+    ctx.font = compact ? '600 52px sans-serif' : '34px Georgia';
     paragraph('Artist  ·  ' + art.artist, 276, 38, 1);
     paragraph('Medium  ·  ' + art.medium, 329, 38, 1);
     paragraph('Size  ·  ' + art.dimensions, 382, 38, 1);
     ctx.fillRect(54, 422, 850, 2);
-    ctx.font = 'italic 43px Georgia';
+    ctx.font = compact ? 'italic bold 54px Georgia' : 'italic 43px Georgia';
     ctx.fillText('About the Artwork', 54, 490);
     ctx.fillStyle = compact ? '#fff8ed' : '#eee8dc';
-    ctx.font = compact ? '500 52px sans-serif' : '42px sans-serif';
-    paragraph(art.description, 553, compact ? 54 : 49, 8);
+    ctx.font = compact ? '600 64px sans-serif' : '42px sans-serif';
+    paragraph(art.description, 553, compact ? 66 : 49, compact ? 6 : 8);
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = compact ? 4 : 2;
     const frame = requestAnimationFrame(() => setLabel({ id: art.id, texture }));
     return () => {
       cancelAnimationFrame(frame);
