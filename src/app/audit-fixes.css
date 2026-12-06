@@ -119,3 +119,11 @@ html[data-admin-theme=dark] .admin-main .order-update-form textarea {
   .artwork-buy-bar .craft-button { min-height: 44px; margin: 0; }
   body:has(.artwork-buy-bar) .floating-tools { bottom: calc(155px + env(safe-area-inset-bottom)) !important; }
 }
+
+@media (max-width: 370px) {
+  .craft-header .craft-header-inner { gap: 4px; }
+  .craft-header .craft-brand-block { flex: 1 1 auto; }
+  .craft-header .craft-brand { white-space: normal; line-height: 1; }
+  .craft-header .craft-header-right { flex-shrink: 0; }
+  .craft-header .cart-count-link > span { right: 0; }
+}

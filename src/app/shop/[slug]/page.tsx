@@ -25,6 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   let painting;
   try { painting = await getPainting(slug); } catch { return {}; }
+  if (!painting && publicDb()) notFound();
   if (!painting) return {};
   return {
     title: `${painting.title} | ${searchSiteName}`,
