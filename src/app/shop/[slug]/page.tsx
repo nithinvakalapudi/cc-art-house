@@ -70,6 +70,6 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       </div>
     </div>
     <div className="content"><ArtworkPreview image={painting.image_url} title={painting.title} dimensions={painting.dimensions}/>{painting.reference_image_url&&painting.completed_image_url&&<section className="before-after panel"><p className="craft-eyebrow">FROM MEMORY TO ART</p><h2>Reference and finished painting</h2><div><figure><Image width={800} height={800} src={painting.reference_image_url} alt="Customer reference supplied with permission"/><figcaption>Reference</figcaption></figure><figure><Image width={800} height={800} src={painting.completed_image_url} alt={`Completed ${painting.title}`}/><figcaption>Finished artwork</figcaption></figure></div></section>}</div>
-    <ProductReviews productId={painting.id}/><div className="artwork-detail-bottom"><h2>Looking for something personal?</h2><p>Tell us what you imagine and we’ll help plan a custom piece.</p><Link href="/custom-art">Explore custom artwork <ArrowRight size={17}/></Link></div>
+    <div id="artwork-reviews"><ProductReviews productId={painting.id}/></div><div className="artwork-detail-bottom"><h2>Looking for something personal?</h2><p>Tell us what you imagine and we’ll help plan a custom piece.</p><Link href="/custom-art">Explore custom artwork <ArrowRight size={17}/></Link></div>
   </>;
 }

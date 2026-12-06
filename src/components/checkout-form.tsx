@@ -11,7 +11,6 @@ import { createBrowserClient } from '@supabase/ssr';
 import Link from 'next/link';
 
 import { useCart } from './cart-store';
-import RazorpayPayButton from './razorpay-pay-button';
 import CheckoutPromotionCode from './checkout-promotion-code';
 import { recordCheckoutDiagnostic } from '@/lib/checkout-diagnostics';
 
@@ -27,7 +26,7 @@ const FREE_DELIVERY_MINIMUM = 2000;
 
 
 
-export default function CheckoutForm({ identity, razorpayReady }: { razorpayReady: boolean; identity: { name: string; email: string } }) {
+export default function CheckoutForm({ identity }: { identity: { name: string; email: string } }) {
 
   const router = useRouter();
 
@@ -42,7 +41,6 @@ export default function CheckoutForm({ identity, razorpayReady }: { razorpayRead
   const [error, setError] = useState('');
 
   const [orderId, setOrderId] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('to_be_arranged');
   const [orderTotal, setOrderTotal] = useState(0);
   const [deliveryQuote, setDeliveryQuote] = useState<{priced:boolean;zone?:string;fee?:number;estimated_days?:number;pin?:string}|null>(null);
   const [quotingDelivery, setQuotingDelivery] = useState(false);
@@ -69,10 +67,8 @@ export default function CheckoutForm({ identity, razorpayReady }: { razorpayRead
 
       if (authError || !auth.user) { router.push('/account?returnTo=checkout'); return; }
 
-      const submittedPaymentMethod = String(form.get('payment_method') || 'to_be_arranged');
-      if (submittedPaymentMethod === 'razorpay' && (!deliveryQuote?.priced || deliveryQuote.pin !== String(form.get('postal_code') || '').trim())) { recordCheckoutDiagnostic('delivery_unpriced'); setError('Enter a supported Bengaluru PIN code to confirm delivery pricing before paying online.'); return; }
-      if (submittedPaymentMethod === 'razorpay' && giftWrap) { recordCheckoutDiagnostic('gift_wrap_requires_quote'); setError('The studio must confirm gift wrapping before online payment. Choose another payment preference for now.'); return; }
-      const details: Record<string,string|boolean> = Object.fromEntries(['customer_name','customer_email','phone','address_line1','address_line2','city','state','postal_code','country','delivery_notes','payment_method','scheduled_delivery_date'].map(name => [name, String(form.get(name) || '').trim()]));
+      const details: Record<string,string|boolean> = Object.fromEntries(['customer_name','customer_email','phone','address_line1','address_line2','city','state','postal_code','country','delivery_notes','scheduled_delivery_date'].map(name => [name, String(form.get(name) || '').trim()]));
+      details.payment_method = 'cash_on_delivery';
       details.delivery_method = 'shipping';
       Object.assign(details,{hide_price_in_package:form.get('hide_price_in_package')==='on',handwritten_note:form.get('handwritten_note')==='on',whatsapp_opt_in:form.get('whatsapp_opt_in')==='on'});
 
@@ -108,11 +104,10 @@ export default function CheckoutForm({ identity, razorpayReady }: { razorpayRead
 
       if (!id) { setError('The order was received but we could not confirm its number. Check Your orders before trying again.'); router.refresh(); return; }
 
-      const {data:placedOrder,error:confirmationError}=await db.from('orders').select('total,delivery_fee,delivery_priced,payment_method').eq('id',id).maybeSingle();
+      const {data:placedOrder,error:confirmationError}=await db.from('orders').select('total,delivery_fee,delivery_priced').eq('id',id).maybeSingle();
       if (confirmationError || !placedOrder) throw new Error("ORDER_CONFIRMATION_UNAVAILABLE");
       setOrderTotal(Number(placedOrder.total));
       setDeliveryQuote({priced:!!placedOrder?.delivery_priced,fee:Number(placedOrder?.delivery_fee||0)});
-      setPaymentMethod(placedOrder?.payment_method ?? submittedPaymentMethod);
       void fetch('/api/order-notifications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderId:id,event:'placed'})});
       attempt.current.confirmed = true;
       setOrderId(id);
@@ -133,7 +128,7 @@ export default function CheckoutForm({ identity, razorpayReady }: { razorpayRead
 
 
 
-  if (orderId) return <div className="checkout-success" role="status"><span aria-hidden="true">✓</span><h2>Order received</h2><p>Order <strong>#{orderId.slice(0, 8).toUpperCase()}</strong> · Order total ₹{orderTotal.toLocaleString('en-IN')} {deliveryQuote?.priced?'including confirmed delivery':'with delivery to be confirmed by the studio'}.</p>{paymentMethod==='razorpay'?<RazorpayPayButton orderId={orderId} canPay={!!deliveryQuote?.priced}/>:<p>The studio will contact you about delivery and payment before dispatch.</p>}<Link className="button primary" href="/account/orders">View your order</Link></div>;
+  if (orderId) return <div className="checkout-success" role="status"><span aria-hidden="true">✓</span><h2>Order received</h2><p>Order <strong>#{orderId.slice(0, 8).toUpperCase()}</strong> · Order total ₹{orderTotal.toLocaleString('en-IN')} {deliveryQuote?.priced?'including confirmed delivery':'with delivery to be confirmed by the studio'}.</p><p>Pay in cash when your artwork arrives.</p><Link className="button primary" href="/account/orders">View your order</Link></div>;
 
   if (!items.length) return <div className="empty-card checkout-empty">Your cart is empty. Choose a painting before entering delivery details.<p><Link className="text-link" href="/shop">Browse paintings</Link></p></div>;
 
@@ -214,11 +209,10 @@ export default function CheckoutForm({ identity, razorpayReady }: { razorpayRead
       <label className="field full">Delivery instructions (optional)<textarea name="delivery_notes" rows={3} maxLength={1000} placeholder="A helpful landmark or delivery timing"/></label>
 
       {deliveryQuote&&<p className="delivery-quote full" role="status">{deliveryQuote.priced?((deliveryFee ?? 0)===0?`Free delivery to ${deliveryQuote.zone||'your area'} · estimated ${deliveryQuote.estimated_days||'several'} days.`:`Delivery to ${deliveryQuote.zone||'your area'}: ₹${(deliveryFee ?? 0).toLocaleString('en-IN')} · estimated ${deliveryQuote.estimated_days||'several'} days.`):'No fixed rate yet for this PIN code. The studio will confirm delivery before payment.'}</p>}
-      <label className="field full">Preferred payment method<select name="payment_method" value={paymentMethod} onChange={event=>setPaymentMethod(event.target.value)}><option value="to_be_arranged">Discuss with the studio</option><option value="upi">UPI (after order confirmation)</option><option value="bank_transfer">Bank transfer (after confirmation)</option><option value="cash_on_delivery">Cash on delivery (COD)</option><option value="razorpay" disabled={!razorpayReady||giftWrap}>Pay online with Razorpay{giftWrap?' (gift wrapping must be confirmed first)':!razorpayReady?' (being configured)':''}</option></select></label>
 
     </div>
 
-    <fieldset className="gift-options"><legend>Delivery and updates</legend><label className="field">Preferred delivery date (optional)<input type="date" name="scheduled_delivery_date" min={new Date().toISOString().slice(0,10)}/></label><label><input type="checkbox" name="whatsapp_opt_in"/> Send order and packaging updates on WhatsApp</label></fieldset><fieldset className="gift-options"><legend>Make it a gift</legend><label><input type="checkbox" name="gift_wrap" checked={giftWrap} onChange={event=>{setGiftWrap(event.target.checked);if(event.target.checked&&paymentMethod==='razorpay')setPaymentMethod('to_be_arranged');}}/> Request gift wrapping</label><p className="muted">The studio will confirm wrapping availability and any charge before payment.</p><label><input type="checkbox" name="handwritten_note"/> Handwrite the message on a studio card</label><label><input type="checkbox" name="hide_price_in_package"/> Keep prices out of the package</label><label className="field">Personal message (optional)<textarea name="gift_message" maxLength={500} rows={3} placeholder="A little note for someone special…"/></label></fieldset><div className="checkout-payment-note"><strong>{paymentMethod==='razorpay'?'Secure online payment':paymentMethod==='cash_on_delivery'?'Pay in cash on delivery':'Payment preference only'}</strong><span>{paymentMethod==='razorpay'?'Your order total is calculated from the store record. Razorpay will process the payment securely; the store only marks it paid after verifying the provider signature.':paymentMethod==='cash_on_delivery'?'No online payment is taken. The studio will confirm cash on delivery availability and your final total before dispatch.':'This does not charge you online. The studio will confirm availability, delivery charges and your chosen payment method before you pay.'}</span></div>
+    <fieldset className="gift-options"><legend>Delivery and updates</legend><label className="field">Preferred delivery date (optional)<input type="date" name="scheduled_delivery_date" min={new Date().toISOString().slice(0,10)}/></label><label><input type="checkbox" name="whatsapp_opt_in"/> Send order and packaging updates on WhatsApp</label></fieldset><fieldset className="gift-options"><legend>Make it a gift</legend><label><input type="checkbox" name="gift_wrap" checked={giftWrap} onChange={event=>setGiftWrap(event.target.checked)}/> Request gift wrapping</label><p className="muted">The studio will confirm wrapping availability and any charge before payment.</p><label><input type="checkbox" name="handwritten_note"/> Handwrite the message on a studio card</label><label><input type="checkbox" name="hide_price_in_package"/> Keep prices out of the package</label><label className="field">Personal message (optional)<textarea name="gift_message" maxLength={500} rows={3} placeholder="A little note for someone special…"/></label></fieldset><div className="checkout-payment-note"><strong>Cash on delivery (COD)</strong><span>Pay in cash when your artwork arrives. The studio will confirm your final total before dispatch.</span></div>
 
     <div className="checkout-payment-note" aria-live="polite">
       <span>Delivery fee: {quotingDelivery ? 'Checking' : deliveryFee === null ? 'To be confirmed' : deliveryFee === 0 ? 'Free' : '₹' + deliveryFee.toLocaleString('en-IN')}</span>

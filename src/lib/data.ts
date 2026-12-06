@@ -77,7 +77,6 @@ export async function getActivePromotions() {
     if (!db) return [] as StorefrontPromotion[];
     const query = db.from('storefront_promotions')
       .select('code,title,discount_type,discount_value,ends_at,starts_at')
-      .eq('homepage_featured', true)
       .order('starts_at', { ascending: true });
     type QueryResult = Awaited<typeof query>;
     const result = await withPublicDataTimeout<QueryResult | null>(Promise.resolve(query), 1200, null);

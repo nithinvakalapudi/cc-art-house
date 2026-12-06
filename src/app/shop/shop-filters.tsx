@@ -1,6 +1,7 @@
 'use client';
 
 import { useTransition, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import { Button, Field, Grid, Input, NativeSelect } from '@flowstack-ui/brick';
@@ -41,6 +42,7 @@ export default function ShopFilters({ categories, params }: {
         form?.requestSubmit();
       }}>Traditional art</button>}
     </div>
+    {Object.values(params).some(Boolean) && <Link className="text-link" href="/shop">Clear filters</Link>}
     <p className="shop-filter-help" aria-live="polite">{pending ? 'Updating your results…' : 'Search or sort across all categories.'}</p>
   </form>;
 }

@@ -120,10 +120,25 @@ html[data-admin-theme=dark] .admin-main .order-update-form textarea {
   body:has(.artwork-buy-bar) .floating-tools { bottom: calc(155px + env(safe-area-inset-bottom)) !important; }
 }
 
-@media (max-width: 370px) {
+@media (max-width: 430px) {
   .craft-header .craft-header-inner { gap: 4px; }
   .craft-header .craft-brand-block { flex: 1 1 auto; }
   .craft-header .craft-brand { white-space: normal; line-height: 1; }
   .craft-header .craft-header-right { flex-shrink: 0; }
   .craft-header .cart-count-link > span { right: 0; }
 }
+
+.shop-featured-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid currentColor;
+}
+.shop-featured-offer p { margin: 4px 0 0; }
+.shop-card-detail { display: block; margin: 0 0 8px; font-size: .9rem; }
+.shop-card-actions { margin-top: 12px; }
+.shop-card-actions .button { width: 100%; }
+.shop-quick-filters { flex-wrap: wrap; }
