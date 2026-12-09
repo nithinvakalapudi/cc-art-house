@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { ContactShadows, Html, MeshReflectorMaterial } from '@react-three/drei';
+import { ContactShadows, Html, MeshReflectorMaterial, RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import type { GalleryArtwork } from './immersive-gallery';
 
@@ -147,8 +147,8 @@ export default function GalleryScene({ manual = false, walkInput, artworks, targ
   return <>
     <color attach="background" args={[atmosphere === 'day' ? '#44413c' : '#171716']} />
     <fog attach="fog" args={[atmosphere === 'day' ? '#44413c' : '#171716', 38, 65]} />
-    <hemisphereLight args={["#c1d3ec", "#554135", .34]} />
-    <ambientLight intensity={atmosphere === 'day' ? .30 : .14} color={atmosphere === 'day' ? '#fff4df' : '#ead9be'} />
+    <hemisphereLight args={["#c1d3ec", "#554135", .45]} />
+    <ambientLight intensity={atmosphere === 'day' ? .70 : .56} color={atmosphere === 'day' ? '#FFFDF8' : '#F7F2E8'} />
     <directionalLight castShadow position={[0, 8, 7]} intensity={atmosphere === 'day' ? 1.65 : .95} color="#ffe4bd" shadow-mapSize={mobileQuality ? [512, 512] : [1024, 1024]} />
     <MuseumShell mobileQuality={mobileQuality} />
     {!reducedMotion && !mobileQuality && <DustMotes />}
@@ -169,7 +169,7 @@ function DustMotes() {
   return <points ref={ref}><bufferGeometry><bufferAttribute attach="attributes-position" args={[points,3]} /></bufferGeometry><pointsMaterial color="#f4d7a5" size={.018} transparent opacity={.26} depthWrite={false}/></points>;
 }
 
-function useMarble(light = false) {
+function useMarble(light = false, floor = false) {
   const [texture, setTexture] = useState<THREE.CanvasTexture>();
   useEffect(() => {
     const canvas = document.createElement('canvas');
@@ -186,7 +186,7 @@ function useMarble(light = false) {
         const seam = Math.abs(Math.sin(u * 2 + v + warp + grain));
         const vein = Math.pow(1 - seam, 35) * (.4 + .6 * Math.sin(u - 2 * v) ** 2);
         const cloud = Math.sin(u + v * 2 + warp) * 10;
-        const shade = light ? 209 + cloud - vein * 62 : 38 + cloud + vein * 87;
+        const shade = floor ? 226 + cloud - vein * 52 : light ? 209 + cloud - vein * 62 : 38 + cloud + vein * 87;
         const index = (y * 384 + x) * 4;
         pixels.data.set([shade + 4, shade + 1, shade, 255], index);
       }
@@ -201,25 +201,51 @@ function useMarble(light = false) {
       cancelAnimationFrame(frame);
       marble.dispose();
     };
-  }, [light]);
+  }, [light, floor]);
+  return texture;
+}
+
+// One soft light texture shared by all bays and floor highlights.
+function useGalleryLightWash() {
+  const [texture, setTexture] = useState<THREE.CanvasTexture>();
+  useEffect(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 128;
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    const light = context.createRadialGradient(64, 64, 0, 64, 64, 64);
+    light.addColorStop(0, 'rgba(255, 195, 116, .92)');
+    light.addColorStop(.3, 'rgba(224, 147, 64, .54)');
+    light.addColorStop(1, 'rgba(179, 98, 35, 0)');
+    context.fillStyle = light;
+    context.fillRect(0, 0, 128, 128);
+    const wash = new THREE.CanvasTexture(canvas);
+    wash.colorSpace = THREE.SRGBColorSpace;
+    const frame = requestAnimationFrame(() => setTexture(wash));
+    return () => {
+      cancelAnimationFrame(frame);
+      wash.dispose();
+    };
+  }, []);
   return texture;
 }
 
 function MuseumShell({ mobileQuality }: { mobileQuality: boolean }) {
-  const marble = useMarble();
+  const marble = useMarble(false, true);
+  const lightWash = useGalleryLightWash();
   return <group>
-    <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -10]}><planeGeometry args={[10, 40]} />{mobileQuality ? <meshStandardMaterial map={marble} roughness={.42} metalness={.08} /> : <MeshReflectorMaterial key={marble?.uuid ?? "untextured"} map={marble} color="#ffffff" roughness={.36} metalness={.04} mirror={.26} resolution={256} blur={[250, 65]} mixBlur={.9} mixStrength={.85} />}</mesh>
-    <mesh receiveShadow position={[-5.1, 2.7, -10]} rotation={[0, Math.PI / 2, 0]}><planeGeometry args={[40, 5.4]} /><meshStandardMaterial color="#171e2b" roughness={.9} /></mesh>
-    <mesh receiveShadow position={[5.1, 2.7, -10]} rotation={[0, -Math.PI / 2, 0]}><planeGeometry args={[40, 5.4]} /><meshStandardMaterial color="#171e2b" roughness={.9} /></mesh>
+    <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -10]}><planeGeometry args={[10, 40]} />{mobileQuality ? <meshStandardMaterial map={marble} color="#D8CCBA" roughness={.42} metalness={.08} /> : <MeshReflectorMaterial key={marble?.uuid ?? "untextured"} map={marble} color="#D8CCBA" roughness={.39} metalness={.04} mirror={.18} resolution={256} blur={[330, 110]} mixBlur={1} mixStrength={.65} />}</mesh>
+    <mesh receiveShadow position={[-5.1, 2.7, -10]} rotation={[0, Math.PI / 2, 0]}><planeGeometry args={[40, 5.4]} /><meshStandardMaterial color="#F7F2E8" emissive="#F7F2E8" emissiveIntensity={.34} roughness={.83} /></mesh>
+    <mesh receiveShadow position={[5.1, 2.7, -10]} rotation={[0, -Math.PI / 2, 0]}><planeGeometry args={[40, 5.4]} /><meshStandardMaterial color="#F7F2E8" emissive="#F7F2E8" emissiveIntensity={.34} roughness={.83} /></mesh>
     {[{ z: -15.3, length: 29.4 }, { z: 7.3, length: 5.4 }].map(({ z, length }) => (
       <mesh key={z} position={[0, 5.4, z]} rotation={[Math.PI / 2, 0, 0]}>
         <planeGeometry args={[10.2, length]} />
-        <meshStandardMaterial color="#16181d" roughness={.94} />
+        <meshStandardMaterial color="#FFFDF8" roughness={.88} />
       </mesh>
     ))}
     <mesh position={[0, 5.4, 2]} rotation={[Math.PI / 2, 0, 0]}>
       <shapeGeometry args={[skylightSurround]} />
-      <meshStandardMaterial color="#16181d" roughness={.94} />
+      <meshStandardMaterial color="#FFFDF8" roughness={.88} />
     </mesh>
     {Array.from({ length: 13 }, (_, index) => (
       <mesh key={index} position={[0, .004, 8 - index * 3]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -229,8 +255,23 @@ function MuseumShell({ mobileQuality }: { mobileQuality: boolean }) {
     ))}
     <Skirting x={-4.98} /><Skirting x={4.98} />
     {Z_STOPS.map((z, index) => <WallBay key={index} z={z} left={index % 2 === 0} />)}
+    {lightWash && Z_STOPS.map((z, index) => {
+      const side = index % 2 === 0 ? -1 : 1;
+      return <group key={index}>
+        <mesh position={[side * 4.943, 3.39, z]} rotation={[0, -side * Math.PI / 2, 0]}>
+          <planeGeometry args={[3.9, 2.55]} />
+          <meshBasicMaterial map={lightWash} transparent depthWrite={false} opacity={.54} toneMapped={false} />
+        </mesh>
+        <mesh position={[side * 4.18, .012, z]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[1.7, 3.6]} />
+          <meshBasicMaterial map={lightWash} transparent depthWrite={false} opacity={.32} toneMapped={false} />
+        </mesh>
+      </group>;
+    })}
+
     {[6, -2, -6, -10, -14, -18, -22, -26].map(z => <CeilingRecess key={z} z={z} />)}
     <Rug />
+    <GallerySofa side={-1} /><GallerySofa side={1} />
     <Skylight />
     {[6, -2, -10, -18, -26].map(z => (
       <group key={z} position={[0, 3.7, z]} scale={[1, .33, 1]}>
@@ -241,7 +282,7 @@ function MuseumShell({ mobileQuality }: { mobileQuality: boolean }) {
         {[-.15, .15].map(offset => (
           <mesh key={offset} position={[0, 0, offset]}>
             <torusGeometry args={[4.84, .036, 6, 48, Math.PI]} />
-            <meshStandardMaterial color="#c89241" metalness={.62} roughness={.36} emissive="#a76426" emissiveIntensity={.25} />
+            <meshStandardMaterial color="#FFD700" metalness={.72} roughness={.24} emissive="#FFC94A" emissiveIntensity={.36} />
           </mesh>
         ))}
       </group>
@@ -253,7 +294,7 @@ function MuseumShell({ mobileQuality }: { mobileQuality: boolean }) {
       </mesh>
     ))}
     <Bench x={2.95} z={-25.5} rotation={-Math.PI / 2} /><Bench x={-2.95} z={-25.5} rotation={Math.PI / 2} />
-    {Z_STOPS.map((z, index) => <spotLight key={index} position={[index % 2 === 0 ? -3.5 : 3.5, 4.7, z + .3]} target-position={[index % 2 === 0 ? -5 : 5, 1.7, z]} angle={.38} penumbra={.82} intensity={5.8} distance={8} color="#ffdaa0" castShadow={index < 2} />)}
+    {Z_STOPS.map((z, index) => <ArtworkSpotlight key={index} z={z} side={index % 2 === 0 ? -1 : 1} />)}
     {[-4.1, 0, 4.1].map(x => (
       <group key={x} position={[x, 5.17, 8.1]}>
         <mesh>
@@ -277,31 +318,66 @@ function MuseumShell({ mobileQuality }: { mobileQuality: boolean }) {
     ))}
   </group>;
 }
-function Skirting({ x }: { x: number }) { return <mesh position={[x, .16, -10]} rotation={[0, Math.PI / 2, 0]}><boxGeometry args={[40, .32, .14]} /><meshStandardMaterial color="#ad782d" roughness={.58} /></mesh>; }
+function ArtworkSpotlight({ z, side }: { z: number; side: number }) {
+  const target = useMemo(() => {
+    const object = new THREE.Object3D();
+    object.position.set(side * 4.87, 2.04, z);
+    return object;
+  }, [side, z]);
+  return <>
+    <primitive object={target} />
+    <spotLight position={[side * 3.7, 4.12, z]} target={target} angle={.43} penumbra={.88}
+      intensity={4.6} distance={5.6} color="#FFF1DA" />
+  </>;
+}
+
+function Skirting({ x }: { x: number }) {
+  const inward = x < 0 ? 1 : -1;
+  return <group position={[x, 0, -10]}>
+    <mesh position={[0, .16, 0]}>
+      <boxGeometry args={[.14, .32, 40]} />
+      <meshStandardMaterial color="#624324" metalness={.42} roughness={.48} />
+    </mesh>
+    <mesh position={[inward * .08, .26, 0]}>
+      <boxGeometry args={[.024, .035, 40]} />
+      <meshStandardMaterial color="#FFC94A" metalness={.65} roughness={.24} emissive="#FFE9A3" emissiveIntensity={.20} />
+    </mesh>
+    <mesh position={[inward * .081, .045, 0]}>
+      <boxGeometry args={[.012, .018, 40]} />
+      <meshBasicMaterial color="#eacb9f" toneMapped={false} />
+    </mesh>
+  </group>;
+}
 function GiltBorder({ width, height, depth = .035 }: { width: number; height: number; depth?: number }) {
   return <group>
     {[-1, 1].map(side => (
       <group key={side}>
         <mesh position={[0, side * height / 2, 0]}>
           <boxGeometry args={[width + depth, depth, depth]} />
-          <meshStandardMaterial color="#d4a256" metalness={.66} roughness={.31} emissive="#a96828" emissiveIntensity={.18} />
+          <meshStandardMaterial color="#FFD700" metalness={.7} roughness={.23} emissive="#F5C75E" emissiveIntensity={.28} />
         </mesh>
         <mesh position={[side * width / 2, 0, 0]}>
           <boxGeometry args={[depth, height, depth]} />
-          <meshStandardMaterial color="#d4a256" metalness={.66} roughness={.31} emissive="#a96828" emissiveIntensity={.18} />
+          <meshStandardMaterial color="#FFD700" metalness={.7} roughness={.23} emissive="#F5C75E" emissiveIntensity={.28} />
         </mesh>
       </group>
     ))}
   </group>;
 }
 
-function WallBay({ z, left }: { z: number; left: boolean }) { return <group position={[left ? -5.01 : 5.01, 1.77, z]} rotation={[0, left ? Math.PI / 2 : -Math.PI / 2, 0]}><mesh position={[0, 0, -.035]}><boxGeometry args={[3.22, 3.55, .08]} /><meshStandardMaterial color={"#9b7338"} roughness={.72} /></mesh><mesh position={[0, 0, .012]}><boxGeometry args={[2.92, 3.28, .045]} /><meshStandardMaterial color="#202735" roughness={.92} /></mesh>
+function WallBay({ z, left }: { z: number; left: boolean }) { return <group position={[left ? -5.01 : 5.01, 1.77, z]} rotation={[0, left ? Math.PI / 2 : -Math.PI / 2, 0]}><mesh position={[0, 0, -.035]}><boxGeometry args={[3.22, 3.55, .08]} /><meshStandardMaterial color="#F5C75E" roughness={.31} metalness={.58} emissive="#FFC94A" emissiveIntensity={.19} /></mesh><mesh position={[0, 0, .012]}><boxGeometry args={[2.92, 3.28, .045]} /><meshStandardMaterial color="#E8DCCB" roughness={.92} /></mesh>
     <group position={[0,.36,.045]}><GiltBorder width={3.65} height={4.08} /><GiltBorder width={3.51} height={3.94} depth={.018} /></group>
     <group position={[0,-1.32,.045]}><GiltBorder width={3.3} height={.61} depth={.022} /></group>
   </group>; }
-function CeilingRecess({ z }: { z: number }) { return <group position={[0, 5.3, z]}><mesh><boxGeometry args={[7.1, .16, 2.65]} /><meshStandardMaterial color="#3c3530" roughness={.82} /></mesh><mesh position={[0, -.095, 0]}><boxGeometry args={[5.9, .035, 1.78]} /><meshStandardMaterial color="#1f1d1b" emissive="#5b4930" emissiveIntensity={.12} /></mesh><group position={[0,-.13,0]} rotation={[Math.PI / 2,0,0]}>
+function CeilingRecess({ z }: { z: number }) { return <group position={[0, 5.3, z]}><mesh><boxGeometry args={[7.1, .16, 2.65]} /><meshStandardMaterial color="#FFFDF8" roughness={.82} /></mesh><mesh position={[0, -.095, 0]}><boxGeometry args={[5.9, .035, 1.78]} /><meshStandardMaterial color="#FFFDF8" emissive="#5b4930" emissiveIntensity={.12} /></mesh><group position={[0,-.13,0]} rotation={[Math.PI / 2,0,0]}>
       <GiltBorder width={7.05} height={2.61} />
       <GiltBorder width={5.94} height={1.82} depth={.021} />
+      {[-.9, .9].map(edge => (
+        <mesh key={edge} position={[0, edge, .016]}>
+          <boxGeometry args={[5.9, .012, .012]} />
+          <meshBasicMaterial color="#f1d9af" toneMapped={false} />
+        </mesh>
+      ))}
     </group><pointLight position={[0, -.18, 0]} intensity={.42} distance={6} color="#f3cf96" /></group>; }
 function useEntranceTexture(kind: 'sky' | 'carpet') {
   const [texture, setTexture] = useState<THREE.CanvasTexture>();
@@ -325,7 +401,7 @@ function useEntranceTexture(kind: 'sky' | 'carpet') {
         } else {
           const fiber = ((x * 137 + y * 149 + x * y * 17) % 31) / 31;
           const weave = (x + y) % 2;
-          pixels.data.set([99 + 36 * fiber + 12 * weave, 12 + 8 * fiber, 29 + 10 * fiber, 255], offset);
+          pixels.data.set([103 + 17 * fiber + 5 * weave, 53 + 14 * fiber, 62 + 17 * fiber, 255], offset);
         }
       }
     }
@@ -348,7 +424,7 @@ function useEntranceTexture(kind: 'sky' | 'carpet') {
 function Rug() {
   const weave = useEntranceTexture('carpet');
   return <group position={[0, .046, -10]} rotation={[-Math.PI / 2, 0, 0]}>
-    <mesh><planeGeometry args={[3.2, 38]} /><meshStandardMaterial key={weave?.uuid} map={weave} color={weave ? "#ffffff" : "#760d24"} roughness={.98} /></mesh>
+    <mesh><planeGeometry args={[3.2, 38]} /><meshStandardMaterial key={weave?.uuid} map={weave} color={weave ? "#ffffff" : "#713D46"} emissive="#6d061c" emissiveIntensity={.18} roughness={.98} /></mesh>
     {[-1.49, -1.4, 1.4, 1.49].map(x => (
       <mesh key={x} position={[x, 0, .003]}>
         <planeGeometry args={[.025, 38]} />
@@ -402,6 +478,34 @@ function Skylight() {
     <pointLight position={[0, -.8, 0]} color="#99caff" intensity={13} distance={12} />
   </group>;
 }
+function GallerySofa({ side }: { side: number }) {
+  return <group position={[side * 3.5, 0, -8]} rotation={[0, -side * Math.PI / 2, 0]}>
+    <RoundedBox args={[2.38, .22, .78]} radius={.09} smoothness={3} position={[0, .37, 0]} castShadow>
+      <meshStandardMaterial color="#E8DCCB" roughness={.88} />
+    </RoundedBox>
+    <RoundedBox args={[2.38, .53, .18]} radius={.08} smoothness={3} position={[0, .64, -.31]} castShadow>
+      <meshStandardMaterial color="#EEE1D0" roughness={.85} />
+    </RoundedBox>
+    {[-1, 1].map(end => <group key={end}>
+      <RoundedBox args={[.98, .15, .57]} radius={.06} smoothness={3} position={[end * .50, .52, .04]}>
+        <meshStandardMaterial color="#EEE1D0" roughness={.94} />
+      </RoundedBox>
+      <RoundedBox args={[.16, .36, .74]} radius={.07} smoothness={3} position={[end * 1.10, .55, .01]}>
+        <meshStandardMaterial color="#E8DCCB" roughness={.9} />
+      </RoundedBox>
+      {[-.25, .25].map(z => <mesh key={z} position={[end * .98, .13, z]}>
+        <cylinderGeometry args={[.026, .018, .26, 8]} />
+        <meshStandardMaterial color="#B39461" metalness={.6} roughness={.34} />
+      </mesh>)}
+    </group>)}
+    <group position={[1.55, 0, 0]}>
+      <mesh position={[0, .48, 0]}><cylinderGeometry args={[.24, .24, .055, 20]} /><meshStandardMaterial color="#D8CCBA" roughness={.38} /></mesh>
+      <mesh position={[0, .23, 0]}><cylinderGeometry args={[.028, .034, .46, 8]} /><meshStandardMaterial color="#B39461" metalness={.55} /></mesh>
+      <mesh position={[0, .025, 0]}><cylinderGeometry args={[.16, .16, .05, 16]} /><meshStandardMaterial color="#B39461" metalness={.55} /></mesh>
+    </group>
+  </group>;
+}
+
 function Bench({ x, z, rotation }: { x: number; z: number; rotation: number }) { return <group position={[x, .47, z]} rotation={[0, rotation, 0]}><mesh castShadow><boxGeometry args={[2.25, .18, .72]} /><meshStandardMaterial color="#e2d3b9" roughness={.56} /></mesh><mesh position={[-.86, -.37, 0]}><boxGeometry args={[.12, .7, .56]} /><meshStandardMaterial color="#9f702f" metalness={.5} /></mesh><mesh position={[.86, -.37, 0]}><boxGeometry args={[.12, .7, .56]} /><meshStandardMaterial color="#9f702f" metalness={.5} /></mesh></group>; }
 function MarbleColumn({ x }: { x: number }) {
   const marble = useMarble(true);
@@ -614,7 +718,7 @@ function EntranceWall() {
     ))}
     <mesh position={[0, .16, .12]}>
       <boxGeometry args={[10.2, .3, .2]} />
-      <meshStandardMaterial color="#956429" metalness={.5} roughness={.42} />
+      <meshStandardMaterial color="#F5C75E" metalness={.66} roughness={.28} emissive="#FFC94A" emissiveIntensity={.24} />
     </mesh>
   </group>;
 }
@@ -629,12 +733,12 @@ function Doorway() {
       <group key={radius}>
         <mesh position={[0, 2.72, 0]}>
           <torusGeometry args={[radius, .045, 8, 48, Math.PI]} />
-          <meshStandardMaterial color="#c89241" emissive="#ffaa40" emissiveIntensity={index === 1 ? 1.7 : .25} metalness={.6} roughness={.36} />
+          <meshStandardMaterial color="#FFD700" emissive="#FFE9A3" emissiveIntensity={index === 1 ? .82 : .27} metalness={.6} roughness={.36} />
         </mesh>
         {[-radius, radius].map(x => (
           <mesh key={x} position={[x, 1.36, 0]}>
             <boxGeometry args={[.09, 2.72, .1]} />
-            <meshStandardMaterial color="#c89241" emissive="#ffaa40" emissiveIntensity={index === 1 ? 1.7 : .25} />
+            <meshStandardMaterial color="#FFD700" emissive="#FFE9A3" emissiveIntensity={index === 1 ? .82 : .27} />
           </mesh>
         ))}
       </group>
@@ -746,8 +850,8 @@ function ArtworkFrame({ art, index, highlighted, illuminated, showHotspot, onSel
   const rotation: [number, number, number] = [0, left ? Math.PI / 2 : -Math.PI / 2, 0];
   const style = frameStyles[index % frameStyles.length];
   return <group position={[x, 1.78, z]} rotation={rotation} onClick={event => { event.stopPropagation(); onSelect(); }}>
-    <mesh castShadow position={[0, 0, -.095]}><boxGeometry args={[frameW + .18, frameH + .18, .2]} /><meshStandardMaterial color={style.frame} roughness={.38} metalness={style.metal} /></mesh>
-    <mesh castShadow position={[0, 0, .015]}><boxGeometry args={[frameW, frameH, .085]} /><meshStandardMaterial color={style.trim} roughness={.26} metalness={.58} emissive={style.trim} emissiveIntensity={highlighted ? .23 : .065} /></mesh>
+    <mesh castShadow position={[0, 0, -.095]}><boxGeometry args={[frameW + .18, frameH + .18, .2]} /><meshStandardMaterial color="#F5C75E" roughness={.26} metalness={style.metal} emissive="#FFC94A" emissiveIntensity={.19} /></mesh>
+    <mesh castShadow position={[0, 0, .015]}><boxGeometry args={[frameW, frameH, .085]} /><meshStandardMaterial color="#FFC94A" roughness={.22} metalness={.67} emissive="#FFE9A3" emissiveIntensity={highlighted ? .43 : .27} /></mesh>
     <mesh position={[0, 0, .07]}><boxGeometry args={[artW + .08, artH + .08, .085]} /><meshStandardMaterial color="#e8dfcf" roughness={.88} /></mesh>
     <group position={[0,0,.115]}>
       <GiltBorder width={frameW + .055} height={frameH + .055} depth={.052} />
@@ -833,27 +937,31 @@ function ArtworkWallText({ art, index, compact, visible, onSelect }: {
       let line = '';
       for (const word of value.split(/\s+/)) {
         const next = line ? line + ' ' + word : word;
-        if (line && ctx.measureText(next).width > 850) { lines.push(line); line = word; }
+        if (line && ctx.measureText(next).width > 715) { lines.push(line); line = word; }
         else line = next;
       }
       if (line) lines.push(line);
       lines.slice(0, maxLines).forEach((row, i) => {
-        ctx.fillText(i === maxLines - 1 && lines.length > maxLines ? row + '…' : row, 54, y + i * lineHeight, 850);
+        ctx.fillText(i === maxLines - 1 && lines.length > maxLines ? row + '…' : row, 54, y + i * lineHeight, 715);
       });
     };
-    ctx.fillStyle = '#f5d294';
-    ctx.font = compact ? 'bold 90px Georgia' : '74px Georgia';
+    ctx.fillStyle = '#652C3D';
+    ctx.font = compact ? 'bold 80px Georgia' : 'bold 74px Georgia';
     paragraph(art.title, 100, compact ? 88 : 78, 2);
-    ctx.fillRect(54, 208, 126, 4);
-    ctx.font = compact ? '600 52px sans-serif' : '34px Georgia';
+    ctx.fillStyle = '#946D35';
+    ctx.fillRect(54, 208, 126, 5);
+    ctx.fillStyle = '#41303A';
+    ctx.font = compact ? '600 52px sans-serif' : '600 37px Arial';
     paragraph('Artist  ·  ' + art.artist, 276, 38, 1);
     paragraph('Medium  ·  ' + art.medium, 329, 38, 1);
     paragraph('Size  ·  ' + art.dimensions, 382, 38, 1);
-    ctx.fillRect(54, 422, 850, 2);
-    ctx.font = compact ? 'italic bold 54px Georgia' : 'italic 43px Georgia';
+    ctx.fillStyle = '#946D35';
+    ctx.fillRect(54, 422, 715, 3);
+    ctx.fillStyle = '#652C3D';
+    ctx.font = compact ? 'italic bold 54px Georgia' : 'italic bold 46px Georgia';
     ctx.fillText('About the Artwork', 54, 490);
-    ctx.fillStyle = compact ? '#fff8ed' : '#eee8dc';
-    ctx.font = compact ? '600 64px sans-serif' : '42px sans-serif';
+    ctx.fillStyle = '#34252E';
+    ctx.font = compact ? '600 64px sans-serif' : '500 42px sans-serif';
     paragraph(art.description, 553, compact ? 66 : 49, compact ? 6 : 8);
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;

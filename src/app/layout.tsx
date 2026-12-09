@@ -20,6 +20,7 @@ import "./motion-premium.css";
 import "./performance.css";
 import "./admin.css";
 import "./audit-fixes.css";
+import "./studio-ui.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettings();

@@ -1,0 +1,173 @@
+:root {
+  --studio-paper: #f7f2e8;
+  --studio-surface: #fffdf8;
+  --studio-subtle: #e8dccb;
+  --studio-ink: #282634;
+  --studio-muted: #625b63;
+  --studio-action: #33416d;
+  --studio-on-action: #fffdf8;
+  --studio-link: #33416d;
+  --studio-line: #c9bbaa;
+  --studio-focus: #52659d;
+}
+html[data-theme="dark"] {
+  --studio-paper: #1d1e29;
+  --studio-surface: #272938;
+  --studio-subtle: #333548;
+  --studio-ink: #f7f2e8;
+  --studio-muted: #cbc5d1;
+  --studio-action: #b9c6fa;
+  --studio-on-action: #232d4c;
+  --studio-link: #c5cfff;
+  --studio-line: #66647a;
+  --studio-focus: #b9c6fa;
+}
+html[data-theme] body, body {
+  background: var(--studio-paper);
+  color: var(--studio-ink);
+}
+body :is(.craft-header, .craft-contact-strip, .mobile-commerce-dock, .mobile-nav-sheet, .search-panel) {
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+  border-color: var(--studio-line);
+}
+body :is(.craft-nav a, .craft-header-icons a, .craft-header-icons button) { color: var(--studio-ink); }
+body :is(.craft-pink-ribbon, .craft-footer) { background: #282634; color: #f7f2e8; }
+body .craft-footer :is(a, p, h3, h4, span, button) { color: #f7f2e8; }
+body .craft-footer .footer-bottom { border-color: #a98151; }
+body :is(.craft-topline, .scroll-progress) { background: #a98151; }
+body :is(.craft-hero-copy, .shop-intro, .page-header, .studio-page-hero, .craft-custom-copy, .home-faq, .craft-story) {
+  background: var(--studio-subtle);
+  color: var(--studio-ink);
+}
+body :is(.craft-featured, .craft-categories, .craft-promise, .home-artist-gallery, .contact-page, .content:not(.admin-layout .content)) {
+  background: var(--studio-paper);
+  color: var(--studio-ink);
+}
+body :is(.craft-hero-copy, .shop-intro, .page-header, .studio-page-hero, .craft-custom-copy, .home-faq, .craft-story) :is(h1, h2, p) {
+  color: var(--studio-ink);
+}
+body :is(.craft-hero-copy, .craft-story) em { color: var(--studio-link); }
+body :is(.flow-product-card, .panel, .shop-filter-form, .shop-featured-offer, .checkout-form, .checkout-order-review, .cart-summary, .custom-form-card, .customer-order-card, .contact-form-wrap) {
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+  border: 1px solid var(--studio-line);
+  border-radius: 10px;
+}
+.shop-filter-form { padding: clamp(14px, 3vw, 24px); }
+.shop-card-actions .button { min-height: 48px; }
+body :is(.button.primary, .craft-button, .admin-primary-action):not([class*="museum"]) {
+  background: var(--studio-action);
+  border-color: var(--studio-action);
+  color: var(--studio-on-action);
+}
+body .mobile-commerce-dock a.mobile-dock-active {
+  background: var(--studio-action) !important;
+  color: var(--studio-on-action) !important;
+  border-color: var(--studio-action) !important;
+}
+body :is(.text-link, .craft-text-link, .order-tracking-link, .contact-detail-list a) { color: var(--studio-link); }
+body :is(.checkout-content, .account-content, .custom-request-section, .contact-page, .admin-main) :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+  border-color: var(--studio-line);
+}
+body :is(.craft-header, .mobile-commerce-dock, .shop-filter-form, .flow-product-card, .checkout-content, .account-content, .admin-layout) :focus-visible {
+  outline: 2px solid var(--studio-focus);
+  outline-offset: 2px;
+}
+.admin-layout {
+  --admin-ink: var(--studio-ink);
+  --admin-deep: var(--studio-ink);
+  --admin-paper: var(--studio-paper);
+  --admin-surface: var(--studio-surface);
+  --admin-muted: var(--studio-muted);
+  --admin-line: var(--studio-line);
+}
+html[data-admin-theme="light"] .admin-layout { color-scheme: light; }
+html[data-admin-theme="dark"] .admin-layout {
+  color-scheme: dark;
+  --studio-paper: #1d1e29;
+  --studio-surface: #272938;
+  --studio-ink: #f7f2e8;
+  --studio-muted: #cbc5d1;
+  --studio-line: #66647a;
+}
+.admin-layout .admin-sidebar { background: #282634; }
+.admin-layout .admin-sidebar .admin-nav-link.is-active {
+  background: #33416d;
+  color: #fffdf8;
+  box-shadow: inset 3px 0 #c5a46d;
+}
+.admin-layout .admin-sidebar .admin-nav-link.is-active svg { color: #fffdf8; }
+.admin-layout :is(.admin-workspace, .admin-main) { min-width: 0; background: var(--studio-paper); color: var(--studio-ink); }
+.admin-layout :is(.admin-data-panel, .admin-stat-card, .admin-topbar) {
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+  border-color: var(--studio-line);
+}
+@media (max-width: 600px) {
+  .shop-filter-form { padding: 14px; }
+  .shop-quick-filters { flex-wrap: wrap; }
+  .admin-layout .admin-table-scroll { max-width: 100%; overflow-x: auto; }
+}
+
+body :is(.craft-hero .craft-eyebrow, .page-header .eyebrow, .custom-art-header .eyebrow) { color: var(--studio-link); }
+body :is(.product-original-price, .artwork-price-row s, .custom-guided-field small, .custom-upload-box span, .custom-submit-note) { color: var(--studio-muted); }
+body .craft-promise h2 { color: var(--studio-ink); }
+.home-gallery-poster .home-gallery-poster-copy p { color: #fffdf8; }
+.gallery-webgl-fallback .gallery-kicker { color: #ffe9a3; }
+
+html[data-theme="dark"] body :is(.craft-brand, .flow-product-card .flow-product-price, .flow-product-card .brick-card-description, .shop-result-heading > span, .artwork-breadcrumb span, .artwork-facts dd) {
+  color: var(--studio-ink);
+}
+html[data-theme="dark"] body :is(.craft-hero-copy, .craft-featured, .shop-intro, .artwork-detail-copy, .custom-request-section, .studio-about-hero, .contact-page) :is(.craft-eyebrow, .eyebrow, .contact-overline),
+html[data-theme="dark"] body :is(.craft-text-link, .artwork-breadcrumb a, .artwork-detail-copy .text-link, .style-results a, .style-finder-shop-link, .contact-detail-list a, .contact-detail-list > div > span) {
+  color: var(--studio-link);
+}
+html[data-theme="dark"] body :is(.home-promotion-banner, .custom-journey, .custom-journey-grid > div, .studio-about-main, .studio-about-values, .studio-about-values-grid > div, .studio-about-cta, .artwork-detail-bottom, .contact-details) {
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+}
+html[data-theme="dark"] body :is(.home-promotion-banner, .custom-journey, .studio-about-main, .studio-about-values, .studio-about-cta, .artwork-detail-bottom) :is(h2, h3, p, .craft-eyebrow) { color: var(--studio-ink); }
+html[data-theme="dark"] body :is(.product-original-price, .artwork-price-row s, .custom-guided-field small, .custom-upload-box span, .custom-submit-note, .contact-detail-list small) { color: var(--studio-muted); }
+html[data-theme="dark"] body :is(.flow-product-card .wishlist-button, .shop-featured-offer .copy-button, .home-promotion-banner .copy-button, .contact-detail-list .copy-button, .account-panel .password-toggle, .artwork-availability.sold) {
+  background: var(--studio-subtle);
+  color: var(--studio-ink);
+  border-color: var(--studio-line);
+}
+html[data-theme="dark"] body :is(.button.primary, .craft-button, .admin-primary-action):not([class*="museum"]) {
+  background: var(--studio-action);
+  border-color: var(--studio-action);
+  color: var(--studio-on-action);
+}
+
+/* Legacy dark-mode overrides use !important on these shared controls. */
+html[data-theme="dark"] body :is(.craft-brand, .flow-product-card .flow-product-price, .flow-product-card .brick-card-description, .flow-product-card .wishlist-button, .copy-button, .contact-send-email, .custom-upload-box span, .studio-about-art > span) { color: var(--studio-ink) !important; }
+html[data-theme="dark"] body :is(.craft-text-link, .artwork-breadcrumb a, .artwork-detail-copy .text-link, .artwork-detail-bottom a, .contact-detail-list a:not(.contact-send-email), .shop-intro .brick-text) { color: var(--studio-link) !important; }
+html[data-theme="dark"] body :is(.flow-product-card .wishlist-button, .copy-button, .contact-send-email, .studio-about-art > span) { background: var(--studio-subtle) !important; }
+html[data-theme="dark"] body :is(.button.primary, .craft-button, .admin-primary-action):not([class*="museum"]) {
+  color: var(--studio-on-action) !important;
+  background: var(--studio-action) !important;
+}
+.home-gallery-poster .home-gallery-poster-copy p { color: white; background-color: #282634; }
+body .gallery-webgl-fallback .gallery-kicker { color: #ffe9a3; background-color: #282634; }
+
+html[data-theme="light"] body .craft-hero-copy .craft-hero-note { color: var(--studio-muted); }
+html[data-theme="dark"] body .craft-header :is(.craft-brand, .craft-nav a) { color: #f7f2e8 !important; }
+html[data-theme="dark"] body .craft-header { background: #272938 !important; }
+html[data-theme="dark"] body main :is(.button.primary, .craft-button) { color: #232d4c !important; background: #b9c6fa !important; }
+html[data-theme="dark"] body main .flow-product-card { background: #272938 !important; color: #f7f2e8 !important; }
+html[data-theme="dark"] body main .flow-product-card :is(.flow-product-price, .brick-card-description, .wishlist-button, .product-original-price) { color: #f7f2e8 !important; }
+html[data-theme="dark"] body main :is(.craft-text-link, .artwork-breadcrumb a, .artwork-detail-copy .text-link, .artwork-detail-bottom a, .style-results a, .style-finder-shop-link, .contact-detail-list a) { color: #c5cfff !important; }
+html[data-theme="dark"] body main :is(.copy-button, .contact-send-email, .password-toggle, .custom-upload-box, .home-gallery-card > span, .craft-category-num) { color: #f7f2e8 !important; background: #333548 !important; }
+html[data-theme="dark"] body main .custom-upload-box span { color: #f7f2e8 !important; }
+
+html[data-theme="dark"] body main :is(.craft-category strong, .craft-promise h3, .custom-upload-box strong) { color: #f7f2e8 !important; }
+
+html[data-theme="dark"] body main :is(.craft-promise-grid > div, .craft-last-cta) {
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+}
+html[data-theme="dark"] body main :is(.craft-promise-grid h3, .craft-promise-grid p, .craft-last-cta h2) { color: var(--studio-ink) !important; }
+html[data-theme="dark"] body main :is(.craft-story .craft-eyebrow, .craft-last-cta .craft-outline-button) { color: var(--studio-link) !important; }

@@ -142,3 +142,65 @@ html[data-admin-theme=dark] .admin-main .order-update-form textarea {
 .shop-card-actions { margin-top: 12px; }
 .shop-card-actions .button { width: 100%; }
 .shop-quick-filters { flex-wrap: wrap; }
+
+.home-immersive-stage .home-immersive-pause,
+.home-immersive-stage .museum-art-navigation button,
+.immersive-gallery .gallery-controls button {
+  background: #282634;
+  color: #FFFDF8;
+  border-color: #C5A46D;
+}
+.home-immersive-stage .home-immersive-pause:is(:hover, :focus-visible),
+.home-immersive-stage .museum-art-navigation button:is(:hover, :focus-visible),
+.immersive-gallery .gallery-controls button:is(:hover, :focus-visible),
+.immersive-gallery .gallery-controls .gallery-play {
+  background: #33416D;
+  color: #FFFDF8;
+}
+
+.museum-artwork-picker {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 16px;
+}
+.museum-artwork-picker button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #c5a46d;
+  border-radius: 6px;
+  background: #282634;
+  color: #fffdf8;
+  font-variant-numeric: tabular-nums;
+}
+.museum-artwork-picker button[aria-current],
+.museum-artwork-picker button:hover { background: #33416d; }
+.museum-artwork-picker button[aria-current] {
+  border-color: #ffe9a3;
+  box-shadow: inset 0 -3px #ffe9a3;
+}
+.museum-artwork-picker button:focus-visible {
+  outline: 2px solid #ffe9a3;
+  outline-offset: 2px;
+}
+
+.home-immersive-showcase :is(h2, .home-immersive-caption strong, .museum-art-details h3) {
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: 700;
+}
+.home-immersive-stage .home-immersive-loading {
+  flex-direction: column;
+  gap: 10px;
+  background: #282634;
+  color: #fffdf8;
+  pointer-events: none;
+}
+.home-immersive-loading img {
+  display: block;
+  width: min(62%, 360px);
+  height: 68%;
+  min-height: 0;
+  object-fit: contain;
+}
+.home-immersive-loading p { margin: 0; text-transform: none; letter-spacing: .02em; }

@@ -35,7 +35,7 @@ export default function HomeGalleryShowcase({products}:{products:Product[]}){
   }, []);
   useEffect(() => {
     if (ready || fallback) return;
-    const timeout = window.setTimeout(showFallback, 8000);
+    const timeout = window.setTimeout(showFallback, 5000);
     return () => window.clearTimeout(timeout);
   }, [ready, fallback, showFallback]);
   useEffect(() => {
@@ -51,13 +51,14 @@ export default function HomeGalleryShowcase({products}:{products:Product[]}){
     clear();
     setPaused(true);
   };
-  const navigate = (direction: number) => {
+  const changeArtwork = (next: (current: number) => number) => {
     if (artworks.length < 2) return;
     clear();
     setPaused(false);
     setMoving(!fallback);
-    setStop(current => (current + direction + artworks.length) % artworks.length);
+    setStop(next);
   };
+  const navigate = (direction: number) => changeArtwork(current => (current + direction + artworks.length) % artworks.length);
   return <section className="home-immersive-showcase" aria-label="Automatic immersive artwork tour">
     <div className="home-immersive-heading"><div><h2>Walk through the 3D gallery</h2></div><p>See each painting on the gallery wall. Pause to read its label or take a closer look.</p></div>
     <div className="home-immersive-stage">
@@ -79,7 +80,11 @@ export default function HomeGalleryShowcase({products}:{products:Product[]}){
           pauseToRead();
           setInspection(artworks[index]);
         }}/><GalleryEffects compact={compact} bright/></Suspense></Canvas></div></GalleryBoundary>}
-      {!ready&&!fallback&&<div className="home-immersive-loading"><span/>Curating your private view…</div>}
+      {!ready&&!fallback&&<div className="home-immersive-loading" role="status">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {active && <img src={active.image} alt="" />}
+        <p>Loading the 3D gallery…</p>
+      </div>}
       {fallback && active && <Link className="museum-art-preview" href={detailsHref}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={active.image} alt={active.title} />
@@ -114,6 +119,14 @@ export default function HomeGalleryShowcase({products}:{products:Product[]}){
         <Link href="/gallery">Enter immersive gallery <ArrowRight size={16} /></Link>
       </div>
     </div>
+    {artworks.length > 1 && <nav className="museum-artwork-picker" aria-label="Jump to an artwork">
+      {artworks.map((art, index) => <button key={art.id} type="button"
+        aria-label={`Artwork ${index + 1}: ${art.title}`}
+        aria-current={index === stop ? 'step' : undefined}
+        onClick={() => { if (index !== stop) changeArtwork(() => index); }}>
+        {String(index + 1).padStart(2, '0')}
+      </button>)}
+    </nav>}
     <dialog ref={closeLook} className="museum-close-look" aria-label={inspection?.title} onClose={() => setInspection(null)}>
       {inspection && <button type="button" onClick={() => closeLook.current?.close()} aria-label="Return to museum">
         {/* eslint-disable-next-line @next/next/no-img-element */}
