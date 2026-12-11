@@ -4,7 +4,7 @@ import { ArrowRight, Heart, PackageCheck, Palette, Sparkles } from 'lucide-react
 import { getActivePromotions, getCatalogue } from '@/lib/data';
 import ProductCard from '@/components/product-card';
 import CopyButton from '@/components/copy-button';
-import { artistGallery } from '@/lib/artist-gallery';
+import { artistGallery, recentArtistGallery } from '@/lib/artist-gallery';
 import LazyHomeGallery from '@/components/immersive-gallery/lazy-home-gallery';
 import { getSiteSettings } from '@/lib/site-settings';
 import { searchSiteName, siteUrl } from '@/lib/search-metadata';
@@ -69,7 +69,7 @@ export default async function Home() {
 
     <LazyHomeGallery products={products} />
 
-    <section className="home-artist-gallery"><div className="craft-section-inner"><div className="craft-section-heading"><div><h2>From the artist’s gallery</h2></div><Link href="/gallery">Explore the gallery <ArrowRight size={17}/></Link></div><p className="home-gallery-intro">Paintings, mandalas and keepsakes from @artworksof_cctwinzz.</p><div className="home-gallery-grid">{artistGallery.slice(0,4).map(artwork => <Link href="/gallery" key={artwork.image} className="home-gallery-card"><Image width={800} height={800} src={artwork.image} alt={artwork.alt} loading="lazy"/><span>{artwork.title}</span></Link>)}</div></div></section>
+    <section className="home-artist-gallery" id="artist-gallery"><div className="craft-section-inner"><div className="craft-section-heading"><div><h2>From the artist’s gallery</h2></div><Link href="/gallery">Explore the gallery <ArrowRight size={17}/></Link></div><p className="home-gallery-intro">Paintings, mandalas and keepsakes from @artworksof_cctwinzz.</p><div className="home-gallery-grid">{[...recentArtistGallery,...artistGallery.slice(0,4)].map(artwork => <Link href="/gallery" key={artwork.image} className="home-gallery-card"><Image width={800} height={800} src={artwork.image} alt={artwork.alt} loading="lazy" style={recentArtistGallery.includes(artwork) ? { objectFit: "contain" } : undefined}/><span>{artwork.title}</span></Link>)}</div></div></section>
 
     <section className="craft-categories"><div className="craft-section-inner"><div className="craft-section-heading"><div><h2>Browse by category</h2></div><Link href="/shop">View all categories <ArrowRight size={17}/></Link></div><div className="craft-category-grid">{categories.length ? categories.map((category, index) => <Link key={category.id} href={`/shop?category=${encodeURIComponent(category.slug)}`} className={`craft-category craft-category-${index % 4}`}><span className="craft-category-num">0{index + 1} / THE COLLECTION</span><span className="craft-category-mark" aria-hidden="true">{['✺','◒','✦','❀'][index % 4]}</span><strong>{category.name}<ArrowRight size={20}/></strong></Link>) : <p>Categories will appear when the studio publishes them.</p>}</div></div></section>
 

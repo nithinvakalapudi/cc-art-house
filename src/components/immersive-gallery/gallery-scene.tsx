@@ -1,6 +1,13 @@
 'use client';
 /* eslint-disable react-hooks/immutability, react-hooks/purity -- Three.js scenes intentionally mutate renderer, camera and textures frame-by-frame. */
 
+import { Cormorant_Garamond, Lora, Manrope, Playfair_Display } from 'next/font/google';
+
+const labelTitle = Cormorant_Garamond({ subsets: ['latin'], weight: '600', preload: false });
+const labelHeading = Playfair_Display({ subsets: ['latin'], weight: '400', style: 'italic', preload: false });
+const labelMetadata = Manrope({ subsets: ['latin'], weight: '500', preload: false });
+const labelDescription = Lora({ subsets: ['latin'], weight: '400', preload: false });
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Html, MeshReflectorMaterial, RoundedBox } from '@react-three/drei';
@@ -65,6 +72,19 @@ function transitionFor(from: Pose, to: Pose, target: number, duration: number): 
 
 export default function GalleryScene({ manual = false, walkInput, artworks, targetStop, wallDetails = false, focusWallText = false, paused, reducedMotion, mobileQuality = false, transitionDuration = 3.8, focusedStop = -1, showHotspot = false, atmosphere = 'evening', onReady, onMoving, onArrive, onSelect, onLabelSelect }: Props) {
   const { camera, gl } = useThree();
+  const { width, height } = useThree(state => state.size);
+  useEffect(() => {
+    if (!(camera instanceof THREE.PerspectiveCamera) || !wallDetails || !mobileQuality || width <= 0 || height <= 0) return;
+    const previousZoom = camera.zoom;
+    // Fit both wall bays across the canvas, including tall phone layouts.
+    camera.zoom = Math.min(previousZoom, width / (height * 1.1));
+    camera.updateProjectionMatrix();
+    return () => {
+      camera.zoom = previousZoom;
+      camera.updateProjectionMatrix();
+    };
+  }, [camera, width, height, wallDetails, mobileQuality]);
+
   const regress = useThree(state => state.performance.regress);
   const [arrivedStop, setArrivedStop] = useState(-1);
   const startPose = poseFor(-1, mobileQuality);
@@ -851,8 +871,8 @@ function ArtworkFrame({ art, index, highlighted, illuminated, showHotspot, onSel
   const style = frameStyles[index % frameStyles.length];
   return <group position={[x, 1.78, z]} rotation={rotation} onClick={event => { event.stopPropagation(); onSelect(); }}>
     <mesh castShadow position={[0, 0, -.095]}><boxGeometry args={[frameW + .18, frameH + .18, .2]} /><meshStandardMaterial color="#F5C75E" roughness={.26} metalness={style.metal} emissive="#FFC94A" emissiveIntensity={.19} /></mesh>
-    <mesh castShadow position={[0, 0, .015]}><boxGeometry args={[frameW, frameH, .085]} /><meshStandardMaterial color="#FFC94A" roughness={.22} metalness={.67} emissive="#FFE9A3" emissiveIntensity={highlighted ? .43 : .27} /></mesh>
-    <mesh position={[0, 0, .07]}><boxGeometry args={[artW + .08, artH + .08, .085]} /><meshStandardMaterial color="#e8dfcf" roughness={.88} /></mesh>
+    <mesh castShadow position={[0, 0, .015]}><boxGeometry args={[frameW, frameH, .085]} /><meshStandardMaterial color="#FFD700" roughness={.19} metalness={.71} emissive="#FFE9A3" emissiveIntensity={highlighted ? .43 : .27} /></mesh>
+    <mesh position={[0, 0, .07]}><boxGeometry args={[artW + .08, artH + .08, .085]} /><meshStandardMaterial color="#FFFDF8" roughness={.72} /></mesh>
     <group position={[0,0,.115]}>
       <GiltBorder width={frameW + .055} height={frameH + .055} depth={.052} />
       <GiltBorder width={artW + .095} height={artH + .095} depth={.028} />
@@ -868,7 +888,7 @@ function ArtworkFrame({ art, index, highlighted, illuminated, showHotspot, onSel
       <boxGeometry args={[Math.min(artW, 1.45), .045, .09]} />
       <meshBasicMaterial color="#ffcf85" toneMapped={false} />
     </mesh>
-    <pointLight ref={pictureLight} position={[0, frameH / 2 + .32, .92]} color="#ffc47c" intensity={1.2} distance={3.4} decay={2} />
+    <pointLight ref={pictureLight} position={[0, frameH / 2 + .32, .92]} color="#FFF1DA" intensity={1.2} distance={3.4} decay={2} />
     <group position={[0, 0, .105]}>
       <GiltBorder width={artW + .045} height={artH + .045} depth={.032} />
     </group>
@@ -932,42 +952,92 @@ function ArtworkWallText({ art, index, compact, visible, onSelect }: {
     canvas.height = 960;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const paragraph = (value: string, y: number, lineHeight: number, maxLines: number) => {
+    const titleFont = `600 ${compact ? 91 : 101}px ${labelTitle.style.fontFamily}`;
+    const headingFont = `italic 400 49px ${labelHeading.style.fontFamily}`;
+    const metadataFont = `500 ${compact ? 43 : 40}px ${labelMetadata.style.fontFamily}`;
+    const descriptionFont = `400 ${compact ? 49 : 46}px ${labelDescription.style.fontFamily}`;
+    const gold = '#946D35';
+    const burgundy = '#652C3D';
+    const plum = '#34252E';
+
+    const paragraph = (value: string, x: number, y: number, width: number, leading: number, limit: number) => {
       const lines: string[] = [];
       let line = '';
       for (const word of value.split(/\s+/)) {
         const next = line ? line + ' ' + word : word;
-        if (line && ctx.measureText(next).width > 715) { lines.push(line); line = word; }
+        if (line && ctx.measureText(next).width > width) { lines.push(line); line = word; }
         else line = next;
       }
       if (line) lines.push(line);
-      lines.slice(0, maxLines).forEach((row, i) => {
-        ctx.fillText(i === maxLines - 1 && lines.length > maxLines ? row + '…' : row, 54, y + i * lineHeight, 715);
+      lines.slice(0, limit).forEach((row, index) => {
+        ctx.fillText(index === limit - 1 && lines.length > limit ? row + '…' : row, x, y + index * leading, width);
       });
     };
-    ctx.fillStyle = '#652C3D';
-    ctx.font = compact ? 'bold 80px Georgia' : 'bold 74px Georgia';
-    paragraph(art.title, 100, compact ? 88 : 78, 2);
-    ctx.fillStyle = '#946D35';
-    ctx.fillRect(54, 208, 126, 5);
-    ctx.fillStyle = '#41303A';
-    ctx.font = compact ? '600 52px sans-serif' : '600 37px Arial';
-    paragraph('Artist  ·  ' + art.artist, 276, 38, 1);
-    paragraph('Medium  ·  ' + art.medium, 329, 38, 1);
-    paragraph('Size  ·  ' + art.dimensions, 382, 38, 1);
-    ctx.fillStyle = '#946D35';
-    ctx.fillRect(54, 422, 715, 3);
-    ctx.fillStyle = '#652C3D';
-    ctx.font = compact ? 'italic bold 54px Georgia' : 'italic bold 46px Georgia';
-    ctx.fillText('About the Artwork', 54, 490);
-    ctx.fillStyle = '#34252E';
-    ctx.font = compact ? '600 64px sans-serif' : '500 42px sans-serif';
-    paragraph(art.description, 553, compact ? 66 : 49, compact ? 6 : 8);
+    const stroke = (path: Path2D, width: number) => {
+      ctx.lineWidth = width;
+      ctx.stroke(path);
+    };
+    const draw = () => {
+      ctx.clearRect(0, 0, 960, 960);
+      ctx.fillStyle = '#F7F2E8';
+      ctx.fillRect(26, 16, 763, 928);
+      ctx.strokeStyle = gold;
+      ctx.fillStyle = gold;
+      stroke(new Path2D('M334 66H481 M407 68Q379 56 385 38Q406 42 407 68Q406 42 430 38Q435 58 407 68Q393 41 407 25Q421 42 407 68'), 3);
+      ctx.fillRect(54, 103, 3, 162);
+      ctx.fillStyle = burgundy;
+      ctx.font = titleFont;
+      paragraph(art.title, 76, 162, 688, 88, 2);
+      stroke(new Path2D('M240 278 C306 251 335 306 419 277 S542 250 585 276'), 4);
+
+      const icons = [
+        'M2 28Q2 15 16 15Q30 15 30 28 M16 2a6 6 0 1 0 0 12a6 6 0 1 0 0-12',
+        'M16 2L30 10L16 18L2 10Z M2 16L16 24L30 16 M2 22L16 30L30 22',
+        'M2 12V2H12 M20 2H30V12 M30 20V30H20 M12 30H2V20',
+      ];
+      ctx.font = metadataFont;
+      ctx.fillStyle = plum;
+      [`Artist: ${art.artist}`, `Medium: ${art.medium}`, `Dimensions: ${art.dimensions}`].forEach((row, index) => {
+        const y = 336 + index * 57;
+        ctx.save();
+        ctx.translate(76, y - 27);
+        stroke(new Path2D(icons[index]), 2.5);
+        ctx.restore();
+        ctx.fillText(row, 122, y, 637);
+      });
+      stroke(new Path2D('M54 475H394 M422 475H765'), 2);
+      ctx.fillStyle = gold;
+      ctx.fill(new Path2D('M408 464L419 475L408 486L397 475Z'));
+
+      ctx.fillStyle = '#7B182B';
+      ctx.beginPath();
+      ctx.roundRect(76, 505, 500, 68, 29);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFFDF8';
+      ctx.font = headingFont;
+      ctx.fillText('About the Artwork', 104, 554, 444);
+      ctx.fillStyle = plum;
+      ctx.font = descriptionFont;
+      paragraph(art.description, 76, 631, 687, compact ? 64 : 62, 5);
+      stroke(new Path2D('M49 919Q107 901 132 870 M73 911Q44 904 44 883Q65 886 73 911 M93 901Q78 878 88 866Q104 879 93 901 M110 891Q134 883 151 892Q126 904 110 891'), 3);
+    };
+    draw();
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = compact ? 4 : 2;
+    let active = true;
+    void Promise.all([titleFont, headingFont, metadataFont, descriptionFont].map(font =>
+      document.fonts.load(font, art.title + ' ' + art.description)
+    )).then(() => {
+      if (!active) return;
+      draw();
+      texture.needsUpdate = true;
+    }).catch(() => { /* Keep the initial font fallback available. */ });
+
     const frame = requestAnimationFrame(() => setLabel({ id: art.id, texture }));
     return () => {
+      active = false;
       cancelAnimationFrame(frame);
       texture.dispose();
     };

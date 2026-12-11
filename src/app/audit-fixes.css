@@ -204,3 +204,38 @@ html[data-admin-theme=dark] .admin-main .order-update-form textarea {
   object-fit: contain;
 }
 .home-immersive-loading p { margin: 0; text-transform: none; letter-spacing: .02em; }
+
+.museum-mobile-label { display: none; }
+@media (max-width: 800px) {
+  .museum-mobile-label {
+    display: block;
+    margin: 12px 0;
+    padding: 0 14px;
+    background: #f7f2e8;
+    color: #34252e;
+    border: 1px solid #b39461;
+    border-radius: 8px;
+    font-size: 16px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  .museum-mobile-label summary { padding-block: 12px; cursor: pointer; }
+  .museum-mobile-label :is(h3, dt) { color: #652c3d; font-weight: 700; }
+  .museum-mobile-label dl div { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  .museum-mobile-label dd { margin: 0; }
+}
+
+@media (max-width: 600px) {
+  .craft-header .craft-header-inner {
+    flex-flow: row nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .craft-header .craft-brand-block { flex: 1 1 auto; min-width: 0; }
+  .craft-header .craft-brand { display: inline-block; line-height: 1.05; white-space: normal; }
+  .craft-header .craft-tagline { display: none; }
+  .craft-header .craft-header-right { flex: 0 0 auto; width: auto; }
+  .craft-header .craft-header-icons { flex-wrap: nowrap; }
+  body .floating-tools { right: 12px; bottom: calc(92px + env(safe-area-inset-bottom)); }
+}

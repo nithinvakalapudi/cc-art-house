@@ -17,3 +17,9 @@ export const artistGallery: GalleryArtwork[] = [
   { title: 'Shiva family painting', image: '/artist-gallery/shiva-family.jpg', alt: 'Traditional hand-painted scene of Shiva with a child and peacock', source: 'https://www.instagram.com/artworksof_cctwinzz/reel/DcsLspxhSXJ/', category: 'Traditional art' },
   { title: 'A cup of chai', image: '/artist-gallery/chai-painting.jpg', alt: 'Hand-painted glass of chai and biscuit packet on a colourful background', source: 'https://www.instagram.com/artworksof_cctwinzz/reel/DWyyfoAgYH-/', category: 'Everyday art' },
 ];
+
+export const recentArtistGallery: GalleryArtwork[] = [
+  { title: 'Vishu, Meenakshi and Sundareshwar', image: '/artist-gallery/vishu-meenakshi-sundareshwar.jpg', alt: 'Framed painting of Vishu, Meenakshi and Sundareshwar beneath a leafy canopy', source: 'https://www.instagram.com/p/DSh9YAaEuB7/', category: 'Traditional art' },
+  { title: 'Mustang', image: '/artist-gallery/mustang.jpg', alt: 'Studio artwork featuring a Ford Mustang', source: 'https://www.instagram.com/artworksof_cctwinzz/reel/DgkmgZ-yo7V/', category: 'Custom art' },
+  { title: 'Custom portrait', image: '/artist-gallery/custom-portrait.jpg', alt: 'A commissioned portrait from the studio', source: 'https://www.instagram.com/artworksof_cctwinzz/reel/DcchwgBhGp6/', category: 'Custom art' },
+];

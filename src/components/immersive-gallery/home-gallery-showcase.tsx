@@ -6,7 +6,6 @@ import { ArrowLeft, ArrowRight, CalendarDays, Layers, Maximize2, Pause, Play, Us
 import type { Product } from '@/lib/data';
 import { selectMuseumArtworks } from './select-museum-artworks';
 import GalleryScene from './gallery-scene';
-import GalleryEffects from './gallery-effects';
 import type { GalleryArtwork } from './immersive-gallery';
 
 class GalleryBoundary extends Component<{ children: ReactNode; onFailure: () => void }, { failed: boolean }> {
@@ -18,6 +17,25 @@ class GalleryBoundary extends Component<{ children: ReactNode; onFailure: () => 
 
 export default function HomeGalleryShowcase({products}:{products:Product[]}){
   const closeLook = useRef<HTMLDialogElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const [rendering, setRendering] = useState(true);
+  useEffect(() => {
+    const element = stage.current;
+    if (!element) return;
+    let onScreen = true;
+    const update = () => setRendering(onScreen && !document.hidden);
+    const observer = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      update();
+    });
+    observer.observe(element);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, []);
+
   const [inspection, setInspection] = useState<GalleryArtwork | null>(null);
 
   useEffect(() => {
@@ -26,9 +44,9 @@ export default function HomeGalleryShowcase({products}:{products:Product[]}){
   }, [inspection]);
   const artworks = useMemo(() => selectMuseumArtworks(products), [products]);
   const[stop,setStop]=useState(0),[ready,setReady]=useState(false),[moving,setMoving]=useState(true),[paused,setPaused]=useState(false);const timer=useRef<number|null>(null);const reduced=useMemo(()=>typeof window!=='undefined'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches,[]);const compact=useMemo(()=>typeof window!=='undefined'&&window.matchMedia('(max-width: 800px)').matches,[]);const viewingTime=5000,movementTime=compact?2.8:2.3;
-  const clear=useCallback(()=>{if(timer.current)window.clearTimeout(timer.current);timer.current=null},[]);const arrived=useCallback((index:number)=>{setMoving(false);clear();if(!paused)timer.current=window.setTimeout(()=>{setMoving(true);setStop((index+1)%artworks.length)},viewingTime)},[artworks.length,clear,paused,viewingTime]);
+  const clear=useCallback(()=>{if(timer.current)window.clearTimeout(timer.current);timer.current=null},[]);const arrived=useCallback((index:number)=>{setMoving(false);clear();if(!paused && rendering)timer.current=window.setTimeout(()=>{setMoving(true);setStop((index+1)%artworks.length)},viewingTime)},[artworks.length,clear,paused,rendering,viewingTime]);
   const [fallback, setFallback] = useState(false);
-  useEffect(()=>{if(paused || fallback || inspection)clear();else if(!moving&&!timer.current)timer.current=window.setTimeout(()=>{setMoving(true);setStop(current=>(current+1)%artworks.length)},viewingTime);return()=>clear()},[paused,fallback,inspection,moving,viewingTime,artworks.length,clear]);
+  useEffect(()=>{if(paused || fallback || inspection || !rendering)clear();else if(!moving&&!timer.current)timer.current=window.setTimeout(()=>{setMoving(true);setStop(current=>(current+1)%artworks.length)},viewingTime);return()=>clear()},[paused,fallback,inspection,rendering,moving,viewingTime,artworks.length,clear]);
   const showFallback = useCallback(() => {
     setFallback(true);
     setMoving(false);
@@ -39,10 +57,10 @@ export default function HomeGalleryShowcase({products}:{products:Product[]}){
     return () => window.clearTimeout(timeout);
   }, [ready, fallback, showFallback]);
   useEffect(() => {
-    if (!fallback || paused || reduced || artworks.length < 2) return;
+    if (!fallback || !rendering || paused || reduced || artworks.length < 2) return;
     const interval = window.setInterval(() => setStop(current => (current + 1) % artworks.length), viewingTime);
     return () => window.clearInterval(interval);
-  }, [fallback, paused, reduced, artworks.length, viewingTime]);
+  }, [fallback, rendering, paused, reduced, artworks.length, viewingTime]);
   const active=artworks[stop],detailsHref=active?.slug?`/shop/${active.slug}`:`/gallery?art=${active?.id||''}`;
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const suppressClickUntil = useRef(0);
@@ -61,7 +79,7 @@ export default function HomeGalleryShowcase({products}:{products:Product[]}){
   const navigate = (direction: number) => changeArtwork(current => (current + direction + artworks.length) % artworks.length);
   return <section className="home-immersive-showcase" aria-label="Automatic immersive artwork tour">
     <div className="home-immersive-heading"><div><h2>Walk through the 3D gallery</h2></div><p>See each painting on the gallery wall. Pause to read its label or take a closer look.</p></div>
-    <div className="home-immersive-stage">
+    <div className="home-immersive-stage" ref={stage}>
       {!fallback && <GalleryBoundary onFailure={showFallback}><div className="home-immersive-canvas" style={{ touchAction: 'pan-y pinch-zoom' }}
         onPointerDown={event => {
           if (event.pointerType === 'touch' && event.isPrimary) swipe.current = { x: event.clientX, y: event.clientY };
@@ -75,11 +93,11 @@ export default function HomeGalleryShowcase({products}:{products:Product[]}){
           if (Math.abs(dx) < 42 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
           suppressClickUntil.current = performance.now() + 350;
           navigate(dx < 0 ? 1 : -1);
-        }}><Canvas shadows dpr={compact ? [1, 1.25] : [1, 1.5]} performance={{min:.55}} camera={{position:[0,1.72,8],fov:compact?54:56,near:.1,far:100}} gl={{antialias:true,powerPreference:'high-performance'}}><Suspense fallback={null}><GalleryScene wallDetails artworks={artworks} targetStop={stop} paused={paused || Boolean(inspection)} reducedMotion={reduced} transitionDuration={movementTime} atmosphere="day" mobileQuality={compact} onReady={()=>setReady(true)} onMoving={setMoving} onArrive={arrived} onLabelSelect={pauseToRead} onSelect={index => {
+        }}><Canvas frameloop={rendering && !inspection ? "always" : "never"} dpr={compact ? [1, 1.25] : [1, 1.5]} performance={{min:.55}} camera={{position:[0,1.72,8],fov:compact?54:56,near:.1,far:100}} gl={{antialias:true,powerPreference:'high-performance'}}><Suspense fallback={null}><GalleryScene wallDetails artworks={artworks} targetStop={stop} paused={paused || Boolean(inspection)} reducedMotion={reduced} transitionDuration={movementTime} atmosphere="day" mobileQuality={compact} onReady={()=>setReady(true)} onMoving={setMoving} onArrive={arrived} onLabelSelect={pauseToRead} onSelect={index => {
           if (moving || index !== stop || performance.now() < suppressClickUntil.current) return;
           pauseToRead();
           setInspection(artworks[index]);
-        }}/><GalleryEffects compact={compact} bright/></Suspense></Canvas></div></GalleryBoundary>}
+        }}/></Suspense></Canvas></div></GalleryBoundary>}
       {!ready&&!fallback&&<div className="home-immersive-loading" role="status">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {active && <img src={active.image} alt="" />}
@@ -119,6 +137,21 @@ export default function HomeGalleryShowcase({products}:{products:Product[]}){
         <Link href="/gallery">Enter immersive gallery <ArrowRight size={16} /></Link>
       </div>
     </div>
+    {!fallback && active && <details key={active.id} className="museum-mobile-label" onToggle={event => {
+      if (event.currentTarget.open) {
+        clear();
+        setPaused(true);
+      }
+    }}>
+      <summary>Read the full artwork label</summary>
+      <h3>{active.title}</h3>
+      <dl>
+        <div><dt>Artist</dt><dd>{active.artist}</dd></div>
+        <div><dt>Medium</dt><dd>{active.medium}</dd></div>
+        <div><dt>Dimensions</dt><dd>{active.dimensions}</dd></div>
+      </dl>
+      <p>{active.description}</p>
+    </details>}
     {artworks.length > 1 && <nav className="museum-artwork-picker" aria-label="Jump to an artwork">
       {artworks.map((art, index) => <button key={art.id} type="button"
         aria-label={`Artwork ${index + 1}: ${art.title}`}
