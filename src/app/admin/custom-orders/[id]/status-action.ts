@@ -1,4 +1,6 @@
 'use server';
+import { redirect } from 'next/navigation';
+import { sendCustomOrderEmail } from '@/lib/order-email';
 
 import { revalidatePath } from 'next/cache';
 import { isAdmin, serverDb } from '@/lib/supabase-server';
@@ -50,14 +52,18 @@ export async function updateCustomStatus(form: FormData) {
   }, { onConflict: 'custom_order_id' });
   if (noteError) throw new Error('Progress was saved, but the private note could not be saved. Please retry.');
 
+  let sent: boolean | undefined;
   if (status !== current.production_status) {
     await db.from('custom_order_status_history').insert({
       custom_order_id: id,
       from_status: current.production_status,
       to_status: status,
     });
+    sent = await sendCustomOrderEmail(id, 'An update on your custom artwork', 'Production status: ' + status.replaceAll('_', ' ') + '.');
   }
 
   revalidatePath(`/admin/custom-orders/${id}`);
   revalidatePath('/admin/custom-orders');
+  revalidatePath('/account/custom-orders');
+  if (sent !== undefined) redirect('/admin/custom-orders/' + id + '?email=' + (sent ? 'sent' : 'failed'));
 }

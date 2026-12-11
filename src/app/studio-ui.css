@@ -1,4 +1,5 @@
-:root {
+:root,
+html[data-admin-theme] .admin-layout {
   --studio-paper: #f7f2e8;
   --studio-surface: #fffdf8;
   --studio-subtle: #e8dccb;
@@ -10,7 +11,8 @@
   --studio-line: #c9bbaa;
   --studio-focus: #52659d;
 }
-html[data-theme="dark"] {
+html[data-theme="dark"],
+html[data-admin-theme="dark"] .admin-layout {
   --studio-paper: #1d1e29;
   --studio-surface: #272938;
   --studio-subtle: #333548;
@@ -85,14 +87,7 @@ body :is(.craft-header, .mobile-commerce-dock, .shop-filter-form, .flow-product-
   --admin-line: var(--studio-line);
 }
 html[data-admin-theme="light"] .admin-layout { color-scheme: light; }
-html[data-admin-theme="dark"] .admin-layout {
-  color-scheme: dark;
-  --studio-paper: #1d1e29;
-  --studio-surface: #272938;
-  --studio-ink: #f7f2e8;
-  --studio-muted: #cbc5d1;
-  --studio-line: #66647a;
-}
+html[data-admin-theme="dark"] .admin-layout { color-scheme: dark; }
 .admin-layout .admin-sidebar { background: #282634; }
 .admin-layout .admin-sidebar .admin-nav-link.is-active {
   background: #33416d;
@@ -136,7 +131,7 @@ html[data-theme="dark"] body :is(.flow-product-card .wishlist-button, .shop-feat
   color: var(--studio-ink);
   border-color: var(--studio-line);
 }
-html[data-theme="dark"] body :is(.button.primary, .craft-button, .admin-primary-action):not([class*="museum"]) {
+html[data-theme="dark"] body :is(.button.primary, .craft-button):not(.admin-layout *, [class*="museum"]) {
   background: var(--studio-action);
   border-color: var(--studio-action);
   color: var(--studio-on-action);
@@ -146,7 +141,7 @@ html[data-theme="dark"] body :is(.button.primary, .craft-button, .admin-primary-
 html[data-theme="dark"] body :is(.craft-brand, .flow-product-card .flow-product-price, .flow-product-card .brick-card-description, .flow-product-card .wishlist-button, .copy-button, .contact-send-email, .custom-upload-box span, .studio-about-art > span) { color: var(--studio-ink) !important; }
 html[data-theme="dark"] body :is(.craft-text-link, .artwork-breadcrumb a, .artwork-detail-copy .text-link, .artwork-detail-bottom a, .contact-detail-list a:not(.contact-send-email), .shop-intro .brick-text) { color: var(--studio-link) !important; }
 html[data-theme="dark"] body :is(.flow-product-card .wishlist-button, .copy-button, .contact-send-email, .studio-about-art > span) { background: var(--studio-subtle) !important; }
-html[data-theme="dark"] body :is(.button.primary, .craft-button, .admin-primary-action):not([class*="museum"]) {
+html[data-theme="dark"] body :is(.button.primary, .craft-button):not(.admin-layout *, [class*="museum"]) {
   color: var(--studio-on-action) !important;
   background: var(--studio-action) !important;
 }
@@ -171,3 +166,19 @@ html[data-theme="dark"] body main :is(.craft-promise-grid > div, .craft-last-cta
 }
 html[data-theme="dark"] body main :is(.craft-promise-grid h3, .craft-promise-grid p, .craft-last-cta h2) { color: var(--studio-ink) !important; }
 html[data-theme="dark"] body main :is(.craft-story .craft-eyebrow, .craft-last-cta .craft-outline-button) { color: var(--studio-link) !important; }
+
+.admin-layout .admin-gallery-pair {
+  background: var(--studio-paper);
+  border-color: var(--studio-line);
+}
+
+html[data-admin-theme] .admin-main .field :is(input, textarea)::placeholder {
+  color: var(--studio-muted);
+  opacity: 1;
+}
+
+html[data-admin-theme] .admin-main :is(.button.primary, .admin-primary-action) {
+  background: var(--studio-action);
+  border-color: var(--studio-action);
+  color: var(--studio-on-action);
+}

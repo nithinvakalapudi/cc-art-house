@@ -10,16 +10,34 @@ import ArtworkGallery, { type ArtworkImage } from '@/components/artwork-gallery'
 import { discountPercent, priceLabel, publicDb } from '@/lib/data';
 import { artistGallery } from '@/lib/artist-gallery';
 import { AddToCartButton } from '@/components/cart-store';
-import { cache } from 'react';
+import { cache, Suspense } from 'react';
+import { unstable_cache } from 'next/cache';
 import { searchSiteName } from '@/lib/search-metadata';
 
-const getPainting = cache(async (slug: string) => {
+const paintingReads = new Map<string, ReturnType<typeof readPainting>>();
+
+async function readPainting(slug: string) {
   const db = publicDb();
-  if (!db) return null;
-  const { data, error } = await db.from('products').select('*').eq('slug', slug).eq('published', true).eq('archived', false).maybeSingle();
+  if (!db) throw new Error('Store connection is not configured');
+  const { data, error } = await db.from('products').select('*,product_images(url,alt_text,sort_order)')
+    .eq('slug', slug).eq('published', true).eq('archived', false).maybeSingle();
   if (error) throw new Error('Artwork lookup failed');
   return data;
-});
+}
+
+const cachedPainting = unstable_cache(async (slug: string) => {
+  const pending = paintingReads.get(slug);
+  if (pending) return pending;
+  const lookup = readPainting(slug);
+  paintingReads.set(slug, lookup);
+  try {
+    return await lookup;
+  } finally {
+    paintingReads.delete(slug);
+  }
+}, ['public-painting-v1', process.env.NEXT_PUBLIC_SUPABASE_URL || ''], { tags: ['catalogue'], revalidate: 60 });
+
+const getPainting = cache((slug: string) => /^[a-z0-9-]{1,200}$/.test(slug) ? cachedPainting(slug) : Promise.resolve(null));
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -44,10 +62,10 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   }
   if (!painting) notFound();
   const discount = discountPercent(painting);
-  const { data: gallery } = await db.from('product_images').select('id,url,alt_text,sort_order').eq('product_id', painting.id).order('sort_order');
+  const gallery = [...(painting.product_images || [])].sort((first, second) => first.sort_order - second.sort_order);
   const images: ArtworkImage[] = [
     ...(painting.image_url ? [{ url: painting.image_url, alt: painting.title, label: 'Artwork' }] : []),
-    ...(gallery || []).map((image, index) => ({ url: image.url, alt: image.alt_text || `${painting.title}, view ${index + 2}`, label: image.alt_text || `View ${index + 2}` })),
+    ...gallery.map((image, index) => ({ url: image.url, alt: image.alt_text || `${painting.title}, view ${index + 2}`, label: image.alt_text || `View ${index + 2}` })),
   ];
   const artistSource = artistGallery.find(item => item.image === painting.image_url || (item.image === '/artist-gallery/traditional-portrait.jpg' && painting.image_url === '/artist-gallery/traditional-portrait-hd.png'));
   return <>
@@ -70,6 +88,6 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       </div>
     </div>
     <div className="content"><ArtworkPreview image={painting.image_url} title={painting.title} dimensions={painting.dimensions}/>{painting.reference_image_url&&painting.completed_image_url&&<section className="before-after panel"><p className="craft-eyebrow">FROM MEMORY TO ART</p><h2>Reference and finished painting</h2><div><figure><Image width={800} height={800} src={painting.reference_image_url} alt="Customer reference supplied with permission"/><figcaption>Reference</figcaption></figure><figure><Image width={800} height={800} src={painting.completed_image_url} alt={`Completed ${painting.title}`}/><figcaption>Finished artwork</figcaption></figure></div></section>}</div>
-    <div id="artwork-reviews"><ProductReviews productId={painting.id}/></div><div className="artwork-detail-bottom"><h2>Looking for something personal?</h2><p>Tell us what you imagine and we’ll help plan a custom piece.</p><Link href="/custom-art">Explore custom artwork <ArrowRight size={17}/></Link></div>
+    <div id="artwork-reviews"><Suspense fallback={null}><ProductReviews productId={painting.id}/></Suspense></div><div className="artwork-detail-bottom"><h2>Looking for something personal?</h2><p>Tell us what you imagine and we’ll help plan a custom piece.</p><Link href="/custom-art">Explore custom artwork <ArrowRight size={17}/></Link></div>
   </>;
 }

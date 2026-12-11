@@ -1,6 +1,6 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { isAdmin, serverDb } from '@/lib/supabase-server';
 
 export async function updateInventory(formData: FormData) {
@@ -13,6 +13,7 @@ export async function updateInventory(formData: FormData) {
   if (!db) throw new Error('Database unavailable');
   const { error } = await db.from('products').update({ stock_quantity: stock, low_stock_threshold: threshold, available: stock > 0 }).eq('id', id);
   if (error) throw new Error('Could not update inventory.');
+  updateTag('catalogue');
   revalidatePath('/admin/inventory');
   revalidatePath('/admin/products');
   revalidatePath('/shop');

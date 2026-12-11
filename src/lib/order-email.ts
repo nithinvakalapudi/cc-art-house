@@ -1,14 +1,30 @@
 import nodemailer from 'nodemailer';
 import { isAdmin, serverDb } from '@/lib/supabase-server';
 
-export async function sendOrderEmail(orderId: string, event: string) {
+function orderMailTransport() {
   const host = process.env.SMTP_HOST;
   const user = process.env.SMTP_USER;
   const password = process.env.SMTP_PASSWORD;
-  const admin = process.env.ART_HOUSE_ADMIN_EMAIL;
   const port = Number(process.env.SMTP_PORT || 587);
   const from = process.env.SMTP_FROM || user;
-  if (!host || !user || !password || !from) return false;
+  if (!host || !user || !password || !from) return null;
+  const transporter = nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    auth: { user, pass: password },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
+  });
+  return { transporter, from };
+}
+
+export async function sendOrderEmail(orderId: string, event: string) {
+  const mail = orderMailTransport();
+  if (!mail) return false;
+  const { transporter, from } = mail;
+  const admin = process.env.ART_HOUSE_ADMIN_EMAIL;
 
   const db = await serverDb();
   if (!db) return false;
@@ -28,7 +44,7 @@ export async function sendOrderEmail(orderId: string, event: string) {
 
   try {
     const { data: order, error } = await db.from('orders')
-      .select('id,user_id,customer_name,customer_email,phone,address_line1,address_line2,city,state,postal_code,country,delivery_method,delivery_fee,delivery_priced,total,status,payment_status,gift_wrap,gift_message,cancellation_reason,order_items(product_title,quantity,unit_price)')
+      .select('id,user_id,customer_name,customer_email,phone,address_line1,address_line2,city,state,postal_code,country,delivery_method,delivery_fee,delivery_priced,total,status,payment_status,payment_method,packaging_status,tracking_carrier,tracking_number,tracking_url,gift_wrap,gift_message,cancellation_reason,order_items(product_title,quantity,unit_price)')
       .eq('id', orderId)
       .single();
     if (error || !order) throw new Error('Order unavailable');
@@ -39,15 +55,7 @@ export async function sendOrderEmail(orderId: string, event: string) {
       ? 'Collection near Kundalahalli Gate, Bengaluru'
       : `${order.address_line1}${order.address_line2 ? `, ${order.address_line2}` : ''}, ${order.city}, ${order.state} ${order.postal_code}, ${order.country}`;
     const items = order.order_items.map((item) => `${item.product_title} × ${item.quantity} — ₹${Number(item.unit_price).toLocaleString('en-IN')}`).join('\n');
-    const transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure: port === 465,
-      auth: { user, pass: password },
-      connectionTimeout: 10000,
-      greetingTimeout: 10000,
-      socketTimeout: 15000,
-    });
+
 
     const subject = event === 'placed'
       ? `We received your art order #${orderCode}`
@@ -62,7 +70,11 @@ export async function sendOrderEmail(orderId: string, event: string) {
         ? `Hello ${order.customer_name},\n\nWe received your order.\n\n${items}\n\nStatus: ${order.status.replaceAll('_', ' ')}\nDelivery: ${address}\n${order.delivery_priced ? `Delivery charge: ₹${Number(order.delivery_fee).toLocaleString('en-IN')}` : 'Delivery charge: to be confirmed by the studio'}\nOrder total: ₹${Number(order.total).toLocaleString('en-IN')}\n\nThe studio will contact you before dispatch.`
         : event === 'payment:paid'
           ? `Hello ${order.customer_name},\n\nYour payment for order #${orderCode} has been confirmed.\nOrder total: ₹${Number(order.total).toLocaleString('en-IN')}\n\nThe studio will prepare your artwork and keep you updated.`
-          : `Hello ${order.customer_name},\n\nYour order #${orderCode} is now: ${order.status.replaceAll('_', ' ')}.\n\nView your order in Your account on CC Art Works.`;
+          : `Hello ${order.customer_name},\n\nOrder #${orderCode}
+Status: ${order.status.replaceAll('_', ' ')}
+Payment: ${order.payment_status.replaceAll('_', ' ')} (${order.payment_method?.replaceAll('_', ' ') || 'to be arranged'})
+Packaging: ${order.packaging_status?.replaceAll('_', ' ') || 'awaiting artwork'}
+Delivery charge: ${order.delivery_priced ? '₹' + Number(order.delivery_fee).toLocaleString('en-IN') : 'to be confirmed'}${[order.tracking_carrier, order.tracking_number, order.tracking_url].filter(Boolean).map(value => '\n' + value).join('')}\n\nView your order in Your account on CC Art Works.`;
 
     let sent = false;
     if (isCustomerCancellation) {
@@ -82,7 +94,7 @@ export async function sendOrderEmail(orderId: string, event: string) {
         await transporter.sendMail({ from, to: order.customer_email, subject, text: customerText });
         sent = true;
       }
-      if (admin) {
+      if (admin && !isStatus) {
         await transporter.sendMail({
           from,
           to: admin,
@@ -98,6 +110,27 @@ export async function sendOrderEmail(orderId: string, event: string) {
     return true;
   } catch {
     await db.rpc('finish_order_notification', { p_order_id: orderId, p_event: event, p_sent: false });
+    return false;
+  }
+}
+
+export async function sendCustomOrderEmail(id: string, subject: string, message: string) {
+  const mail = orderMailTransport();
+  if (!mail || !await isAdmin()) return false;
+  const db = await serverDb();
+  if (!db) return false;
+
+  try {
+    const { data } = await db.from('custom_orders').select('email,customer_name').eq('id', id).single();
+    if (!data?.email) return false;
+    await mail.transporter.sendMail({
+      from: mail.from,
+      to: data.email,
+      subject: `${subject} · #${id.slice(0, 8).toUpperCase()}`,
+      text: `Hello ${data.customer_name},\n\n${message}\n\nView your request in My custom orders on CC Art Works.`,
+    });
+    return true;
+  } catch {
     return false;
   }
 }
