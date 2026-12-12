@@ -1,6 +1,6 @@
 'use server';
 import { redirect } from 'next/navigation';
-import { sendCustomOrderEmail } from '@/lib/order-email';
+import { deliverAdminEmail } from '@/lib/admin-email';
 
 import { revalidatePath } from 'next/cache';
 import { isAdmin, serverDb } from '@/lib/supabase-server';
@@ -10,6 +10,8 @@ export async function updateCustomStatus(form: FormData) {
 
   const id = String(form.get('id') || '');
   const status = String(form.get('status') || '');
+  const followUp = String(form.get('follow_up_on') || '');
+  if (followUp && !/^\d{4}-\d{2}-\d{2}$/.test(followUp)) throw new Error('Invalid follow-up date');
   const notes = String(form.get('internal_notes') || '').trim();
   if (!/^[0-9a-f-]{36}$/i.test(id) || notes.length > 5000) throw new Error('Invalid change');
 
@@ -39,7 +41,7 @@ export async function updateCustomStatus(form: FormData) {
   if (status === 'refunded' && current.payment_status !== 'refunded') throw new Error('Verified refund required');
 
   const { data: updated, error } = await db.from('custom_orders')
-    .update({ production_status: status })
+    .update({ production_status: status, follow_up_on: followUp || null })
     .eq('id', id).eq('production_status', current.production_status).select('id').maybeSingle();
   if (error || !updated) throw new Error('Request changed while you were editing. Refresh and retry.');
 
@@ -59,7 +61,7 @@ export async function updateCustomStatus(form: FormData) {
       from_status: current.production_status,
       to_status: status,
     });
-    sent = await sendCustomOrderEmail(id, 'An update on your custom artwork', 'Production status: ' + status.replaceAll('_', ' ') + '.');
+    sent = await deliverAdminEmail({ request_id: id, event: 'An update on your custom artwork', message: 'Production status: ' + status.replaceAll('_', ' ') + '.' });
   }
 
   revalidatePath(`/admin/custom-orders/${id}`);

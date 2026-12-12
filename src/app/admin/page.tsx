@@ -30,6 +30,7 @@ export default async function Admin() {
         <div>
           <span className="admin-eyebrow">YOUR STUDIO AT A GLANCE</span>
           <h1>Good work starts here.</h1>
+          <Link href="/admin/needs-attention">Review what needs attention <ArrowRight size={16}/></Link>
           <p>Keep your paintings, orders and customer requests moving smoothly.</p>
         </div>
         <Link className="admin-primary-action" href="/admin/products"><ImagePlus size={17} />Add a painting<ArrowRight size={16}/></Link>

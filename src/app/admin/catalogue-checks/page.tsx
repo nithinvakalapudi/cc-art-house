@@ -5,9 +5,9 @@ export const dynamic = 'force-dynamic';
 
 export default async function CatalogueChecksPage() {
   const db = await requireAdminDb();
-  const { data: products, error } = await db.from('products').select('id,title,slug,price,image_url,description,dimensions,medium,category_id,published,archived').order('title');
+  const { data: products, error } = await db.from('products').select('id,title,slug,price,image_url,description,dimensions,medium,category_id,published,archived,available,stock_quantity').order('title');
   const checks = (products ?? []).map((product) => {
-    const missing = [!product.image_url && 'main photo', !product.description && 'description', !product.dimensions && 'dimensions', !product.medium && 'medium', !product.category_id && 'category', Number(product.price) <= 0 && 'confirmed price'].filter(Boolean) as string[];
+    const missing = [!product.image_url && 'main photo', !product.description && 'description', !product.dimensions && 'dimensions', !product.medium && 'medium', !product.category_id && 'category', product.available && Number(product.price) <= 0 && 'confirmed price', product.stock_quantity !== null && product.available !== (product.stock_quantity > 0) && 'availability conflicts with stock'].filter(Boolean) as string[];
     return { ...product, missing };
   });
   const incomplete = checks.filter((product) => product.missing.length > 0);

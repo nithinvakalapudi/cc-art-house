@@ -25,6 +25,8 @@ export default async function AdminOrderDetail({ params, searchParams }: { param
   ]);
   if (!order) notFound();
 
+  const { data: history, error: historyError } = await db.from('admin_order_history')
+    .select('id,actor_id,changes,created_at').eq('order_id',id).order('created_at',{ascending:false}).limit(50);
   return <>
     <p><Link href="/admin/orders">← All orders</Link></p>
     <p className="craft-eyebrow">CUSTOMER ORDER</p>
@@ -62,6 +64,7 @@ export default async function AdminOrderDetail({ params, searchParams }: { param
         <label className="field">Delivery carrier<input name="tracking_carrier" maxLength={120} defaultValue={order.tracking_carrier || ''} placeholder="India Post, Delhivery…" /></label>
         <label className="field">Tracking number<input name="tracking_number" maxLength={160} defaultValue={order.tracking_number || ''} /></label>
         <label className="field full">Tracking link<input type="url" name="tracking_url" maxLength={1000} defaultValue={order.tracking_url || ''} placeholder="https://…" /></label>
+        <label className="field">Dispatch due date<input type="date" name="dispatch_due" defaultValue={order.dispatch_due || ''}/></label>
         <label className="field full">Internal fulfillment note<textarea name="fulfillment_note" maxLength={1000} rows={3} defaultValue={order.fulfillment_note || ''} placeholder="Internal note for the studio team" /></label>
         <p className="muted">Customers can see packaging progress and the tracking link in their order.</p>
         <AdminSubmitButton>Save order update</AdminSubmitButton>
@@ -76,5 +79,15 @@ export default async function AdminOrderDetail({ params, searchParams }: { param
       <div className="cart-summary-row"><span>Delivery</span><strong>{order.delivery_priced ? money(order.delivery_fee) : 'To be confirmed'}</strong></div>
       <div className="cart-summary-row"><span>Order total</span><strong>{money(order.total)}</strong></div>
     </section>
+    <section className="panel">
+    <h2>Order history</h2>
+    {historyError ? <p role="alert">Order history could not be loaded.</p> : !history?.length ? <p>No changes recorded yet.</p> :
+      <ul>{history.map(entry => <li key={entry.id}>
+        <strong>{new Date(entry.created_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})}</strong>
+        {' · '}{entry.actor_id ? 'Account #' + entry.actor_id.slice(0,8).toUpperCase() : 'System'}
+        <ul>{Object.entries(entry.changes as Record<string,{before:unknown;after:unknown}>).map(([field, change]) =>
+          <li key={field}>{field.replaceAll('_',' ')} · {String(change.before ?? '—')} → {String(change.after ?? '—')}</li>)}</ul>
+      </li>)}</ul>}
+  </section>
   </>;
 }
