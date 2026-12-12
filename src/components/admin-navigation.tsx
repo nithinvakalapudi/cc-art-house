@@ -32,6 +32,7 @@ const storeItems = [
   { href: '/admin/analytics', label: 'Sales overview', icon: BarChart3 },
   { href: '/admin/inventory', label: 'Inventory', icon: Boxes },
   { href: '/admin/promotions', label: 'Promotions', icon: BadgePercent },
+  { href: '/admin/customer-activity', label: 'Customer activity', icon: ContactRound },
   { href: '/admin/customers', label: 'Users & customers', icon: ContactRound },
   { href: '/admin/activity', label: 'Activity log', icon: ScrollText },
   { href: '/admin/catalogue-checks', label: 'Catalogue checks', icon: FileCheck2 },

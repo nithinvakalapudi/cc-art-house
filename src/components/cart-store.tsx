@@ -2,8 +2,9 @@
 import Image from 'next/image';
 
 import Link from 'next/link';
-import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore } from 'react';
-import { useRouter } from 'next/navigation';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { recordCustomerActivity } from '@/lib/customer-activity';
 import { ShoppingBag, Trash2 } from 'lucide-react';
 
 export type CartItem = { id: string; slug: string; title: string; price: number; image_url: string | null; quantity: number };
@@ -32,12 +33,32 @@ function getServerCartSnapshot() { return EMPTY_CART; }
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const items = useSyncExternalStore(subscribeCart, getCartSnapshot, getServerCartSnapshot);
+  const pathname = usePathname();
+  useEffect(() => {
+    if (pathname.startsWith('/admin') || pathname === '/account/admin') return;
+    function recordPresence() {
+      if (document.visibilityState === 'visible') void recordCustomerActivity('active');
+    }
+    recordPresence();
+    window.addEventListener('focus', recordPresence);
+    const interval = window.setInterval(recordPresence, 300000);
+    return () => {
+      window.removeEventListener('focus', recordPresence);
+      window.clearInterval(interval);
+    };
+  }, [pathname]);
   const add = useCallback((item: Omit<CartItem, 'quantity'>) => {
     const current = cartSnapshot;
     const existing = current.find(row => row.id === item.id);
-    if (!existing) publishCart([...current, { ...item, quantity: 1 }]);
+    if (existing) return;
+    publishCart([...current, { ...item, quantity: 1 }]);
+    void recordCustomerActivity('cart_added', item.id);
   }, []);
-  const remove = useCallback((id: string) => publishCart(cartSnapshot.filter(row => row.id !== id)), []);
+  const remove = useCallback((id: string) => {
+    if (!cartSnapshot.some(row => row.id === id)) return;
+    publishCart(cartSnapshot.filter(row => row.id !== id));
+    void recordCustomerActivity('cart_removed', id);
+  }, []);
   const clear = useCallback(() => publishCart([]), []);
   const value = useMemo(() => ({ items, add, remove, clear }), [items, add, remove, clear]);
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
@@ -62,5 +83,5 @@ export function CartContents() {
     <Link href={`/shop/${item.slug}`} className="cart-item-image">{item.image_url ? <Image width={640} height={640} src={item.image_url} alt=""/> : <span aria-hidden="true">✳</span>}</Link>
     <div className="cart-item-info"><Link href={`/shop/${item.slug}`}><strong>{item.title}</strong></Link><span>₹{Number(item.price).toLocaleString('en-IN')}</span><span className="muted">One original painting</span></div>
     <button type="button" className="cart-remove" onClick={() => remove(item.id)} aria-label={`Remove ${item.title}`}><Trash2 size={17}/></button>
-  </article>)}</section><aside className="cart-summary"><h2>Order summary</h2><div className="cart-summary-row"><span>Artwork ({items.reduce((n,i)=>n+i.quantity,0)} items)</span><strong>₹{total.toLocaleString('en-IN')}</strong></div><p>Delivery cost will be confirmed by the studio before dispatch.</p><button className="button primary cart-checkout-button" onClick={() => router.push('/cart/checkout')}>Continue to delivery details</button><Link className="cart-continue" href="/shop">Continue shopping</Link></aside></div>;
+  </article>)}</section><aside className="cart-summary"><h2>Order summary</h2><div className="cart-summary-row"><span>Artwork ({items.reduce((n,i)=>n+i.quantity,0)} items)</span><strong>₹{total.toLocaleString('en-IN')}</strong></div><p>Delivery cost will be confirmed by the studio before dispatch.</p><button className="button primary cart-checkout-button" onClick={() => { void recordCustomerActivity('checkout_started'); router.push('/cart/checkout'); }}>Continue to delivery details</button><Link className="cart-continue" href="/shop">Continue shopping</Link></aside></div>;
 }

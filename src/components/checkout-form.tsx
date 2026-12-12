@@ -12,6 +12,7 @@ import Link from 'next/link';
 
 import { useCart } from './cart-store';
 import CheckoutPromotionCode from './checkout-promotion-code';
+import { recordCustomerActivity } from '@/lib/customer-activity';
 import { recordCheckoutDiagnostic } from '@/lib/checkout-diagnostics';
 
 
@@ -99,7 +100,10 @@ export default function CheckoutForm({ identity }: { identity: { name: string; e
       if (orderError) { recordCheckoutDiagnostic(orderError.message.includes('SOLD') ? 'item_unavailable' : orderError.message.includes('PRICE_ON_REQUEST') ? 'price_requires_quote' : orderError.message.includes('PROMO_') ? 'coupon_rejected' : 'order_rejected'); setError(orderError.message.includes('SOLD') ? 'One of these paintings is no longer available. Refresh your cart and try again.' : orderError.message.includes('PRICE_ON_REQUEST') ? 'A painting in your cart needs a custom quote. Please remove it and contact the studio.' : orderError.message.includes('PROMO_FIRST_ORDER_ONLY') ? 'WELCOME10 is only available on your first order. Remove the coupon or use another offer.' : orderError.message.includes('PROMO_') ? 'That coupon is no longer available. Review the code and try again.' : 'We could not place your order. Please check your details and try again.'); return; }
 
       const id = typeof data === 'string' ? data : (data as { id?: string } | null)?.id;
-      if (id) recordCheckoutDiagnostic('order_received', id);
+      if (id) {
+        recordCheckoutDiagnostic('order_received', id);
+        void recordCustomerActivity('order_placed', id);
+      }
       else recordCheckoutDiagnostic('order_confirmation_failed');
 
       if (!id) { setError('The order was received but we could not confirm its number. Check Your orders before trying again.'); router.refresh(); return; }
