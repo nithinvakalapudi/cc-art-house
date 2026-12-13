@@ -29,6 +29,7 @@ export async function cancelOrder(_previous: CancelOrderState, formData: FormDat
 
   after(async () => { await sendOrderEmail(orderId, 'customer_cancelled'); });
   revalidatePath('/account/orders');
+  revalidatePath('/account/wallet');
   revalidatePath(`/admin/orders/${orderId}`);
   revalidatePath('/admin/orders');
   revalidatePath('/admin');

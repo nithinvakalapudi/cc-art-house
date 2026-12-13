@@ -44,7 +44,7 @@ export default function CheckoutForm({ identity, wallet }: { identity: { name: s
   const [orderId, setOrderId] = useState('');
   const [creditInput, setCreditInput] = useState('');
   const [pointsInput, setPointsInput] = useState('');
-  const credit = Math.round(Number(creditInput) * 100);
+  const [applyMaximumCredit, setApplyMaximumCredit] = useState(false);
   const points = Number(pointsInput);
   const [orderTotal, setOrderTotal] = useState(0);
   const [deliveryQuote, setDeliveryQuote] = useState<{priced:boolean;zone?:string;fee?:number;estimated_days?:number;pin?:string}|null>(null);
@@ -150,6 +150,7 @@ export default function CheckoutForm({ identity, wallet }: { identity: { name: s
 
   const eligiblePaise = Math.round((total - (promotion?.discount ?? 0)) * 100);
   const creditLimit = Math.max(0, Math.min(wallet?.credit ?? 0, eligiblePaise - points * 10 - 1));
+  const credit = applyMaximumCredit ? creditLimit : Math.round(Number(creditInput) * 100);
   const cashEstimate = Math.max(0, eligiblePaise - credit - points * 10) / 100 + (deliveryQuote?.fee ?? 0);
 
   return <><section className="checkout-order-review"><h2>Your order</h2>{items.map(item=><div className="checkout-review-item" key={item.id}><span>{item.title}<small> · Qty {item.quantity}</small></span><strong>₹{(Number(item.price)*item.quantity).toLocaleString('en-IN')}</strong></div>)}<div className="checkout-review-total"><span>Artwork subtotal</span><strong>₹{total.toLocaleString('en-IN')}</strong></div><CheckoutPromotionCode subtotal={total} onApplied={setPromotion}/>{promotion&&<><div className="checkout-review-total checkout-discount-row"><span>{promotion.code} discount</span><strong>−₹{promotion.discount.toLocaleString('en-IN')}</strong></div><div className="checkout-review-total"><span>After coupon (delivery not included)</span><strong>₹{Math.max(0,total-promotion.discount).toLocaleString('en-IN')}</strong></div></>}</section><form className="checkout-form" onSubmit={submit}>
@@ -238,10 +239,10 @@ export default function CheckoutForm({ identity, wallet }: { identity: { name: s
     {wallet && (wallet.credit > 0 || wallet.points >= 100) && <fieldset className="panel">
       <legend>CC Art Wallet</legend>
       <label className="field">Store credit to use (₹)
-        <input type="number" min="0" max={creditLimit / 100} step=".01" value={creditInput} onChange={event => setCreditInput(event.target.value)} />
+        <input type="number" min="0" max={creditLimit / 100} step=".01" value={applyMaximumCredit ? (creditLimit / 100).toFixed(2) : creditInput} onChange={event => { setApplyMaximumCredit(false); setCreditInput(event.target.value); }} />
       </label>
       {wallet.credit > 0 && <button type="button" className="button outline" disabled={creditLimit === 0}
-        onClick={() => setCreditInput((creditLimit / 100).toFixed(2))}>
+        onClick={() => setApplyMaximumCredit(true)}>
         Apply store credit · ₹{(creditLimit / 100).toLocaleString('en-IN')}
       </button>}
       <p>Available store credit ₹{(wallet.credit / 100).toLocaleString('en-IN')}</p>
