@@ -55,21 +55,49 @@ export default function Account() {
 
   useEffect(() => {
     if (!db) return;
-    db.auth.getUser().then(async ({ data }) => {
+    const client = db;
+    let active = true;
+    const timeout = window.setTimeout(() => {
+      active = false;
+      setMessage('We couldn’t check your sign-in session. Refresh the page or sign in again.');
+      setChecking(false);
+    }, 6000);
+
+    void client.auth.getUser().then(async ({ data, error }) => {
+      if (!active) return;
+      window.clearTimeout(timeout);
       const user = data.user;
-      if (user) {
-        const params = new URLSearchParams(window.location.search);
-        if (params.get('returnTo') === 'checkout' || params.get('next') === '/cart/checkout') {
-          window.location.replace('/cart/checkout');
-          return;
+      if (!user) {
+        if (error && error.name !== 'AuthSessionMissingError') {
+          setMessage('We couldn’t check your sign-in session. Refresh the page or sign in again.');
         }
-        setSignedInAs(user.email || user.phone || 'Your account');
-        const { data: role } = await db.from('user_roles').select('role').eq('user_id', user.id).in('role', ['admin', 'owner']).maybeSingle();
-        setAdmin(!!role);
+        setChecking(false);
+        return;
+      }
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('returnTo') === 'checkout' || params.get('next') === '/cart/checkout') {
+        window.location.replace('/cart/checkout');
+        return;
+      }
+      setSignedInAs(user.email || user.phone || 'Your account');
+      setChecking(false);
+      const { data: role } = await client.from('user_roles').select('role')
+        .eq('user_id', user.id).in('role', ['admin', 'owner', 'viewer']).maybeSingle();
+      if (active && role) {
+        const { data: session } = await client.auth.getSession();
+        if (active && session.session?.user.id === user.id) setAdmin(true);
       }
     }).catch(() => {
-      setMessage('We couldn’t check your sign-in session. You can still try signing in again.');
-    }).finally(() => setChecking(false));
+      if (!active) return;
+      window.clearTimeout(timeout);
+      setMessage('We couldn’t check your sign-in session. Refresh the page or sign in again.');
+      setChecking(false);
+    });
+
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+    };
   }, []);
 
   useEffect(() => {
@@ -159,7 +187,7 @@ export default function Account() {
     <div className="content account-content">
       {checking ? <div className="panel account-panel account-checking" role="status"><span className="loading-spinner" aria-hidden="true"/>Checking your account…</div> : signedInAs ? <div className="panel account-panel">
         <p className="account-kicker">SIGNED IN AS</p><h2>{signedInAs.includes('@') ? <>{signedInAs.slice(0, signedInAs.indexOf('@'))}@<wbr />{signedInAs.slice(signedInAs.indexOf('@') + 1)}</> : signedInAs}</h2><p>View your purchases and follow your custom artwork.</p>
-        <div className="account-actions"><Link className="button primary" href="/account/orders">My orders</Link><Link className="button outline" href="/account/custom-orders">Custom requests</Link><Link className="button outline" href="/account/collection">My art collection</Link><Link className="button outline" href="/account/preferences">Update preferences</Link>{admin && <Link className="button outline" href="/admin">Admin dashboard</Link>}</div>
+        <div className="account-actions"><Link className="button primary" href="/account/orders">My orders</Link><Link className="button outline" href="/account/wallet">CC Art Wallet</Link><Link className="button outline" href="/account/custom-orders">Custom requests</Link><Link className="button outline" href="/account/collection">My art collection</Link><Link className="button outline" href="/account/preferences">Update preferences</Link>{admin && <Link className="button outline" href="/admin">Admin dashboard</Link>}</div>
         <button className="account-signout" type="button" onClick={signOut} disabled={busy}>{busy ? 'Signing out…' : 'Sign out'}</button>
       </div> : <div className="panel account-panel">
         <div className="account-methods"><button type="button" className={mode === 'email' ? 'selected' : ''} disabled={busy} aria-pressed={mode === 'email'} onClick={() => changeMode('email')}>Email code</button><button type="button" className={mode === 'phone' ? 'selected' : ''} disabled={busy} aria-pressed={mode === 'phone'} onClick={() => changeMode('phone')}>Mobile code</button></div>

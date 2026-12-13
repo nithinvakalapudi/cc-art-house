@@ -32,6 +32,7 @@ const primaryItems = [
 const storeItems = [
   { href: '/admin/analytics', label: 'Sales overview', icon: BarChart3 },
   { href: '/admin/inventory', label: 'Inventory', icon: Boxes },
+  { href: '/admin/wallet', label: 'CC Art Wallet', icon: FileCheck2 },
   { href: '/admin/promotions', label: 'Promotions', icon: BadgePercent },
   { href: '/admin/insights', label: 'Store insights', icon: FileCheck2 },
   { href: '/admin/customer-activity', label: 'Customer activity', icon: ContactRound },

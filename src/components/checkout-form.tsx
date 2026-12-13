@@ -27,7 +27,7 @@ const FREE_DELIVERY_MINIMUM = 2000;
 
 
 
-export default function CheckoutForm({ identity }: { identity: { name: string; email: string } }) {
+export default function CheckoutForm({ identity, wallet }: { identity: { name: string; email: string }; wallet?: { credit: number; points: number } }) {
 
   const router = useRouter();
 
@@ -42,6 +42,10 @@ export default function CheckoutForm({ identity }: { identity: { name: string; e
   const [error, setError] = useState('');
 
   const [orderId, setOrderId] = useState('');
+  const [creditInput, setCreditInput] = useState('');
+  const [pointsInput, setPointsInput] = useState('');
+  const credit = Math.round(Number(creditInput) * 100);
+  const points = Number(pointsInput);
   const [orderTotal, setOrderTotal] = useState(0);
   const [deliveryQuote, setDeliveryQuote] = useState<{priced:boolean;zone?:string;fee?:number;estimated_days?:number;pin?:string}|null>(null);
   const [quotingDelivery, setQuotingDelivery] = useState(false);
@@ -83,7 +87,8 @@ export default function CheckoutForm({ identity }: { identity: { name: string; e
         attempt.current = { scope, key };
       }
 
-      const { data, error: orderError } = await db.rpc('create_checkout_order_once', {
+      const { data, error: orderError } = await db.rpc(credit || points ? 'checkout_with_wallet' : 'create_checkout_order_once', {
+        ...(credit || points ? { p_credit: credit, p_points: points } : {}),
         p_attempt_id: attempt.current.key,
 
         p_details: details,
@@ -97,7 +102,7 @@ export default function CheckoutForm({ identity }: { identity: { name: string; e
 
       });
 
-      if (orderError) { recordCheckoutDiagnostic(orderError.message.includes('SOLD') ? 'item_unavailable' : orderError.message.includes('PRICE_ON_REQUEST') ? 'price_requires_quote' : orderError.message.includes('PROMO_') ? 'coupon_rejected' : 'order_rejected'); setError(orderError.message.includes('SOLD') ? 'One of these paintings is no longer available. Refresh your cart and try again.' : orderError.message.includes('PRICE_ON_REQUEST') ? 'A painting in your cart needs a custom quote. Please remove it and contact the studio.' : orderError.message.includes('PROMO_FIRST_ORDER_ONLY') ? 'WELCOME10 is only available on your first order. Remove the coupon or use another offer.' : orderError.message.includes('PROMO_') ? 'That coupon is no longer available. Review the code and try again.' : 'We could not place your order. Please check your details and try again.'); return; }
+      if (orderError) { recordCheckoutDiagnostic(orderError.message.includes('SOLD') ? 'item_unavailable' : orderError.message.includes('PRICE_ON_REQUEST') ? 'price_requires_quote' : orderError.message.includes('PROMO_') ? 'coupon_rejected' : 'order_rejected'); setError(orderError.message.includes('WALLET_') ? 'Wallet redemption could not be applied. Check your available balance and leave an amount payable on delivery.' : orderError.message.includes('SOLD') ? 'One of these paintings is no longer available. Refresh your cart and try again.' : orderError.message.includes('PRICE_ON_REQUEST') ? 'A painting in your cart needs a custom quote. Please remove it and contact the studio.' : orderError.message.includes('PROMO_FIRST_ORDER_ONLY') ? 'WELCOME10 is only available on your first order. Remove the coupon or use another offer.' : orderError.message.includes('PROMO_') ? 'That coupon is no longer available. Review the code and try again.' : 'We could not place your order. Please check your details and try again.'); return; }
 
       const id = typeof data === 'string' ? data : (data as { id?: string } | null)?.id;
       if (id) {
@@ -110,7 +115,7 @@ export default function CheckoutForm({ identity }: { identity: { name: string; e
 
       const {data:placedOrder,error:confirmationError}=await db.from('orders').select('total,delivery_fee,delivery_priced').eq('id',id).maybeSingle();
       if (confirmationError || !placedOrder) throw new Error("ORDER_CONFIRMATION_UNAVAILABLE");
-      setOrderTotal(Number(placedOrder.total));
+      setOrderTotal(Number(placedOrder.total) - (credit + points * 10) / 100);
       setDeliveryQuote({priced:!!placedOrder?.delivery_priced,fee:Number(placedOrder?.delivery_fee||0)});
       void fetch('/api/order-notifications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderId:id,event:'placed'})});
       attempt.current.confirmed = true;
@@ -132,7 +137,7 @@ export default function CheckoutForm({ identity }: { identity: { name: string; e
 
 
 
-  if (orderId) return <div className="checkout-success" role="status"><span aria-hidden="true">✓</span><h2>Order received</h2><p>Order <strong>#{orderId.slice(0, 8).toUpperCase()}</strong> · Order total ₹{orderTotal.toLocaleString('en-IN')} {deliveryQuote?.priced?'including confirmed delivery':'with delivery to be confirmed by the studio'}.</p><p>Pay in cash when your artwork arrives.</p><Link className="button primary" href="/account/orders">View your order</Link></div>;
+  if (orderId) return <div className="checkout-success" role="status"><span aria-hidden="true">✓</span><h2>Order received</h2><p>Order <strong>#{orderId.slice(0, 8).toUpperCase()}</strong> · Pay on delivery ₹{orderTotal.toLocaleString('en-IN')} {deliveryQuote?.priced?'including confirmed delivery':'with delivery to be confirmed by the studio'}.</p><p>Pay in cash when your artwork arrives.</p><Link className="button primary" href="/account/orders">View your order</Link></div>;
 
   if (!items.length) return <div className="empty-card checkout-empty">Your cart is empty. Choose a painting before entering delivery details.<p><Link className="text-link" href="/shop">Browse paintings</Link></p></div>;
 
@@ -142,6 +147,10 @@ export default function CheckoutForm({ identity }: { identity: { name: string; e
 
   const deliveryFee = deliveryQuote?.priced ? (total >= FREE_DELIVERY_MINIMUM ? 0 : Number(deliveryQuote.fee ?? 0)) : null;
   const estimatedTotal = Math.max(0, total - (promotion?.discount ?? 0)) + (deliveryFee ?? 0);
+
+  const eligiblePaise = Math.round((total - (promotion?.discount ?? 0)) * 100);
+  const creditLimit = Math.max(0, Math.min(wallet?.credit ?? 0, eligiblePaise - points * 10 - 1));
+  const cashEstimate = Math.max(0, eligiblePaise - credit - points * 10) / 100 + (deliveryQuote?.fee ?? 0);
 
   return <><section className="checkout-order-review"><h2>Your order</h2>{items.map(item=><div className="checkout-review-item" key={item.id}><span>{item.title}<small> · Qty {item.quantity}</small></span><strong>₹{(Number(item.price)*item.quantity).toLocaleString('en-IN')}</strong></div>)}<div className="checkout-review-total"><span>Artwork subtotal</span><strong>₹{total.toLocaleString('en-IN')}</strong></div><CheckoutPromotionCode subtotal={total} onApplied={setPromotion}/>{promotion&&<><div className="checkout-review-total checkout-discount-row"><span>{promotion.code} discount</span><strong>−₹{promotion.discount.toLocaleString('en-IN')}</strong></div><div className="checkout-review-total"><span>After coupon (delivery not included)</span><strong>₹{Math.max(0,total-promotion.discount).toLocaleString('en-IN')}</strong></div></>}</section><form className="checkout-form" onSubmit={submit}>
 
@@ -226,6 +235,23 @@ export default function CheckoutForm({ identity }: { identity: { name: string; e
 
     {error && <p role="alert" className="error">{error}</p>}
 
+    {wallet && (wallet.credit > 0 || wallet.points >= 100) && <fieldset className="panel">
+      <legend>CC Art Wallet</legend>
+      <label className="field">Store credit to use (₹)
+        <input type="number" min="0" max={creditLimit / 100} step=".01" value={creditInput} onChange={event => setCreditInput(event.target.value)} />
+      </label>
+      {wallet.credit > 0 && <button type="button" className="button outline" disabled={creditLimit === 0}
+        onClick={() => setCreditInput((creditLimit / 100).toFixed(2))}>
+        Apply store credit · ₹{(creditLimit / 100).toLocaleString('en-IN')}
+      </button>}
+      <p>Available store credit ₹{(wallet.credit / 100).toLocaleString('en-IN')}</p>
+      <label className="field">Loyalty points to use
+        <input type="number" min="0" max={Math.floor(wallet.points / 100) * 100} step="100" value={pointsInput} onChange={event => setPointsInput(event.target.value)} />
+      </label>
+      <p>{wallet.points} points available · 100 points equals ₹10</p>
+      <p>Wallet rewards applied ₹{((credit + points * 10) / 100).toLocaleString('en-IN')}.</p>
+      <p>Estimated cash payable ₹{cashEstimate.toLocaleString('en-IN')}{deliveryQuote?.priced ? ' including delivery' : ' before delivery'}.</p>
+    </fieldset>}
     <button className="button primary" type="submit" disabled={busy || quotingDelivery || items.length === 0}>{busy ? <><span className="loading-spinner" aria-hidden="true"/> Placing order…</> : 'Place order'}</button>
 
   </form></>;
