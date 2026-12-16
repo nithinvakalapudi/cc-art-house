@@ -1,3 +1,4 @@
+import { storefrontCategories } from '@/lib/custom-gift-types';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, Heart, PackageCheck, Palette, Sparkles } from 'lucide-react';
@@ -42,7 +43,7 @@ function homepageProducts<T extends { title: string }>(products: T[]) {
 }
 
 export default async function Home() {
-  const [{ products, categories, error },settings,promotions] = await Promise.all([getCatalogue(),getSiteSettings(),getActivePromotions()]);
+  const [{ products, error },settings,promotions] = await Promise.all([getCatalogue(),getSiteSettings(),getActivePromotions()]);
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }} />
     <section className="craft-hero">
@@ -71,7 +72,7 @@ export default async function Home() {
 
     <section className="home-artist-gallery" id="artist-gallery"><div className="craft-section-inner"><div className="craft-section-heading"><div><h2>From the artist’s gallery</h2></div><Link href="/gallery">Explore the gallery <ArrowRight size={17}/></Link></div><p className="home-gallery-intro">Paintings, mandalas and keepsakes from @artworksof_cctwinzz.</p><div className="home-gallery-grid">{[...recentArtistGallery,...artistGallery.slice(0,4)].map(artwork => <Link href="/gallery" key={artwork.image} className="home-gallery-card"><Image width={800} height={800} src={artwork.image} alt={artwork.alt} loading="lazy" style={recentArtistGallery.includes(artwork) ? { objectFit: "contain" } : undefined}/><span>{artwork.title}</span></Link>)}</div></div></section>
 
-    <section className="craft-categories"><div className="craft-section-inner"><div className="craft-section-heading"><div><h2>Browse by category</h2></div><Link href="/shop">View all categories <ArrowRight size={17}/></Link></div><div className="craft-category-grid">{categories.length ? categories.map((category, index) => <Link key={category.id} href={`/shop?category=${encodeURIComponent(category.slug)}`} className={`craft-category craft-category-${index % 4}`}><span className="craft-category-num">0{index + 1} / THE COLLECTION</span><span className="craft-category-mark" aria-hidden="true">{['✺','◒','✦','❀'][index % 4]}</span><strong>{category.name}<ArrowRight size={20}/></strong></Link>) : <p>Categories will appear when the studio publishes them.</p>}</div></div></section>
+    <section className="craft-categories"><div className="craft-section-inner"><div className="craft-section-heading"><div><h2>Browse by category</h2></div><Link href="/shop">View all categories <ArrowRight size={17}/></Link></div><div className="craft-category-grid">{storefrontCategories.map((category, index) => <Link key={category.slug} href={category.href} className={`craft-category craft-category-${index % 4}`}><span className="craft-category-mark" aria-hidden="true">{['✺','◒','✦','❀'][index % 4]}</span><strong>{category.label}<ArrowRight size={20}/></strong></Link>)}</div></div></section>
 
     <section className="craft-custom"><div className="craft-custom-art" aria-hidden="true"><span>✿</span><span>✻</span><span>✳</span></div><div className="craft-custom-copy"><h2>Commission a painting</h2><p>Share a photo, a memory or an idea. Tell us the size and colours you have in mind.</p><Link className="craft-button" href="/custom-art">Request a painting <ArrowRight size={18}/></Link></div></section>
 

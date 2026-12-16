@@ -182,3 +182,13 @@ html[data-admin-theme] .admin-main :is(.button.primary, .admin-primary-action) {
   border-color: var(--studio-action);
   color: var(--studio-on-action);
 }
+
+.craft-brand-block { display: flex; align-items: center; gap: 4px; }
+.craft-brand-copy { min-width: 0; }
+.craft-brand-block .mobile-menu-button { flex-shrink: 0; color: var(--studio-ink); }
+
+.mobile-menu-section-title {
+  margin: 12px 0 4px;
+  font-size: 14px;
+  font-weight: 700;
+}

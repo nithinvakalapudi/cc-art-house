@@ -1,3 +1,5 @@
+import { redirect } from 'next/navigation';
+import { devotionalCategory, findStorefrontCategory } from '@/lib/custom-gift-types';
 import ShopSearchActivity from '@/components/shop-search-activity';
 import {AlertRoot,AlertContent,AlertTitle,AlertDescription} from '@flowstack-ui/brick/alert';
 import {Button} from '@flowstack-ui/brick/button';
@@ -16,12 +18,26 @@ import {searchSiteName} from '@/lib/search-metadata';
 export const dynamic='force-dynamic';
 export const metadata = {
   title: `Shop Original Paintings | ${searchSiteName}`,
-  description: 'Browse original handmade paintings from CC Art Works, including traditional art, portraits, and more.',
+  description: 'Browse original handmade paintings from CC Art Works, including devotional paintings.',
   alternates: { canonical: '/shop' },
 };
 
 export default async function Shop({searchParams}:{searchParams:Promise<{category?:string;q?:string;sort?:string;available?:string;budget?:string}>}){
-  const params=await searchParams;const [{products,categories,error},settings,promotions]=await Promise.all([getCatalogue(),getSiteSettings(),getActivePromotions()]);
+  const params = await searchParams;
+  const category = findStorefrontCategory(params.category);
+  if (category && category.slug !== devotionalCategory.slug) redirect(category.href);
+
+  if (params.category && params.category !== category?.slug) {
+    const filters = new URLSearchParams();
+    for (const key of ['q', 'sort', 'available', 'budget'] as const) {
+      const value = params[key];
+      if (typeof value === 'string' && value) filters.set(key, value);
+    }
+    if (category) filters.set('category', category.slug);
+    redirect(filters.size ? '/shop?' + filters.toString() : '/shop');
+  }
+
+  const [{products,categories,error},settings,promotions]=await Promise.all([getCatalogue(),getSiteSettings(),getActivePromotions()]);
   const query = params.q?.trim().toLowerCase();
   const filtered = Boolean(query || params.category || params.available === '1' || params.budget === '1');
   let shown=products.filter(p=>(!params.category||categories.find(c=>c.id===p.category_id)?.slug===params.category)&&(!query || [p.title, p.description, p.medium].some(value => value?.toLowerCase().includes(query))) && (params.available !== '1' || p.available) && (params.budget !== '1' || (Number(p.price) > 0 && Number(p.price) < 3000)));
@@ -43,7 +59,7 @@ export default async function Shop({searchParams}:{searchParams:Promise<{categor
   return <>
     {query && !error && <ShopSearchActivity term={query} noResults={!shown.length} />}
     <Section spacing="lg" className="shop-intro"><Container><VStack gap={3}><Eyebrow tone="accent">THE COLLECTION</Eyebrow><Heading level={1} variant="display-md">{settings.shop_title}</Heading><Paragraph variant="body-lg" tone="secondary">{settings.shop_description}</Paragraph></VStack></Container></Section>
-    <Section spacing="lg"><Container><VStack gap={7}>{offer && <aside className="shop-featured-offer" aria-label="Featured offer"><div><strong>{offer.title}</strong><p>Use <b>{offer.code}</b> at checkout{offer.first_order_only ? " on your first order" : ""}.</p></div><CopyButton value={offer.code} label="Copy code" /></aside>}<ShopFilters key={JSON.stringify(params)} categories={categories} params={params}/>
+    <Section spacing="lg"><Container><VStack gap={7}>{offer && <aside className="shop-featured-offer" aria-label="Featured offer"><div><strong>{offer.title}</strong><p>Use <b>{offer.code}</b> at checkout{offer.first_order_only ? " on your first order" : ""}.</p></div><CopyButton value={offer.code} label="Copy code" /></aside>}<ShopFilters key={JSON.stringify(params)} params={params}/>
       {error&&<AlertRoot status="info" variant="soft" role="status"><AlertContent><AlertTitle>The catalogue is taking a moment to load</AlertTitle><AlertDescription>Please try again shortly, or explore custom artwork in the meantime.</AlertDescription></AlertContent></AlertRoot>}
       <div className="shop-result-heading"><Heading level={2} variant="title-sm">{filtered ? 'Matching paintings' : 'All paintings'}</Heading><span>{shown.length} {shown.length===1?'piece':'pieces'}</span></div>
       <Grid.Root columns={{initial:1,sm:2,lg:3}} gap={5}>{shown.length?shown.map(p=><ProductCard product={p} shop review={reviews.get(p.id)} key={p.id}/>):<EmptyState.Root align="start" className="shop-empty"><EmptyState.Content><VStack gap={2}><EmptyState.Title as="h3">{filtered?'No paintings match these filters':'Original paintings are on their way'}</EmptyState.Title><EmptyState.Description>{filtered?'Try a different search or category.':'The first collection will be shown here once it is published.'}</EmptyState.Description></VStack><Button href={filtered?'/shop':'/custom-art'} variant="outline" tone="accent">{filtered?'Clear filters':'Explore custom art'}</Button></EmptyState.Content></EmptyState.Root>}</Grid.Root>

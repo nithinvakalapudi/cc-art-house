@@ -1,3 +1,4 @@
+import { devotionalCategory } from '@/lib/custom-gift-types';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -12,7 +13,7 @@ export default async function EditPainting({ params, searchParams }: { params: P
   const canWrite=await isAdmin();
   const [{ data: painting }, { data: categories }, { data: images }] = await Promise.all([
     db.from('products').select('*').eq('id', id).single(),
-    db.from('categories').select('id,name').order('name'),
+    db.from('categories').select('id,name,slug').order('name'),
     db.from('product_images').select('id,url,alt_text,sort_order').eq('product_id', id).order('sort_order'),
   ]);
   if (!painting) notFound();
@@ -30,7 +31,7 @@ export default async function EditPainting({ params, searchParams }: { params: P
         <label className="field">Slug<input name="slug" defaultValue={painting.slug} required pattern="[a-z0-9-]+" /></label>
         <label className="field">Original price (INR; 0 = on request)<input name="price" type="number" min="0" step="0.01" defaultValue={painting.original_price || painting.price} required /></label>
         <label className="field">Discount percentage<input name="discount_percent" type="number" min="0" max="95" step="1" defaultValue={painting.original_price ? Math.round((1 - Number(painting.price) / Number(painting.original_price)) * 100) : 0} /><small>Enter 0 to remove the offer.</small></label>
-        <label className="field">Category<select name="category_id" defaultValue={painting.category_id || ''}><option value="">No category</option>{categories?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+        <label className="field">Category<select name="category_id" defaultValue={painting.category_id || ''}><option value="">No category</option>{categories?.filter(c => c.slug === devotionalCategory.slug || c.id === painting.category_id).map(c => <option key={c.id} value={c.id}>{c.slug === devotionalCategory.slug ? devotionalCategory.label : 'Existing category'}</option>)}</select></label>
         <label className="field">Medium and materials<input name="medium" defaultValue={painting.medium || ''} placeholder="Add only when confirmed" /></label>
         <label className="field">Dimensions<input name="dimensions" defaultValue={painting.dimensions || ''} placeholder="Add only when confirmed" /></label>
         <label className="field full">Artwork story and maker’s note<textarea name="description" rows={5} defaultValue={painting.description || ''} /></label>

@@ -1,5 +1,6 @@
 'use client';
 
+import { customRequestHref } from '@/lib/custom-gift-types';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -75,6 +76,7 @@ export default function Account() {
         return;
       }
       const params = new URLSearchParams(window.location.search);
+      if (params.get('returnTo') === 'custom-art') { window.location.replace(customRequestHref(params.get('type') ?? undefined)); return; }
       if (params.get('returnTo') === 'checkout' || params.get('next') === '/cart/checkout') {
         window.location.replace('/cart/checkout');
         return;
@@ -152,6 +154,7 @@ export default function Account() {
       if (error) setMessage(authErrorMessage(error, mode));
       else {
         const params = new URLSearchParams(window.location.search);
+        if (data.session && params.get('returnTo') === 'custom-art') { window.location.replace(customRequestHref(params.get('type') ?? undefined)); return; }
         if (data.session && (params.get('returnTo') === 'checkout' || params.get('next') === '/cart/checkout')) {
           window.location.replace('/cart/checkout');
           return;

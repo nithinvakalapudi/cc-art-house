@@ -1,3 +1,4 @@
+import { devotionalCategory } from '@/lib/custom-gift-types';
 import { isAdmin, requireAdminDb } from '@/lib/supabase-server';
 import { saveProduct } from './product-action';
 import Link from 'next/link';
@@ -8,7 +9,7 @@ export default async function Products() {
   const canWrite=await isAdmin();
   const [{ data: items, error }, { data: categories }] = await Promise.all([
     db.from('products').select('id,title,slug,price,original_price,available,published,archived').order('created_at', { ascending: false }),
-    db.from('categories').select('id,name').order('name'),
+    db.from('categories').select('id,name,slug').order('name'),
   ]);
   return <>
     <h1>Paintings</h1>
@@ -19,7 +20,7 @@ export default async function Products() {
         <label className="field">Slug<input name="slug" required pattern="[a-z0-9-]+" /></label>
         <label className="field">Price (INR; 0 = on request)<input name="price" type="number" min="0" step="0.01" required /></label>
         <label className="field">Discount percentage<input name="discount_percent" type="number" min="0" max="95" step="1" defaultValue="0" /><small>Enter 0 for no discount. Checkout uses the reduced price.</small></label>
-        <label className="field">Category<select name="category_id"><option value="">No category</option>{categories?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+        <label className="field">Category<select name="category_id"><option value="">No category</option>{categories?.filter(c => c.slug === devotionalCategory.slug).map(c => <option key={c.id} value={c.id}>{c.slug === devotionalCategory.slug ? devotionalCategory.label : 'Existing category'}</option>)}</select></label>
         <label className="field">Medium and materials<input name="medium" placeholder="Acrylic on canvas" /></label>
         <label className="field">Dimensions<input name="dimensions" placeholder="40 × 50 cm, unframed" /></label>
         <label className="field full">Artwork story and maker’s note<textarea name="description" rows={5} placeholder="What inspired this piece? Describe its colours, texture, and the feeling it brings to a space." /></label>

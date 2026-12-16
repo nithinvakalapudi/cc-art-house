@@ -1,5 +1,7 @@
 'use client';
 
+import { customGiftTypes } from '@/lib/custom-gift-types';
+
 import { useState } from 'react';
 import Link from 'next/link';
 
@@ -12,7 +14,7 @@ const requestFields = [
   { name: 'priority', label: 'When do you need it?', placeholder: 'Example: before 15 December, flexible, birthday gift…', help: 'A preferred date helps the studio confirm availability.' },
 ] as const;
 
-export default function CustomArtForm() {
+export default function CustomArtForm({ giftType, signedIn }: { giftType?: string; signedIn: boolean }) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [referenceCount, setReferenceCount] = useState(0);
@@ -36,6 +38,8 @@ export default function CustomArtForm() {
 
   const submitted = message.startsWith('Request submitted');
 
+  const gift = customGiftTypes.find(item => item.slug === giftType);
+  if (!signedIn) return <Link className="button primary" href={`/account?returnTo=custom-art${gift ? '&type=' + gift.slug : ''}`}>Sign in to start your request</Link>;
   return <form className="custom-brief-form" onSubmit={submit}>
     <section className="custom-form-card">
       <div className="custom-form-card-heading"><span>01</span><div><h3>Your details</h3><p>So the studio can discuss your idea and quotation with you.</p></div></div>
@@ -43,7 +47,7 @@ export default function CustomArtForm() {
         <label className="field">Your name<input required name="customer_name" autoComplete="name" minLength={2} maxLength={120} placeholder="Enter your full name"/></label>
         <label className="field">Email address<input required type="email" name="email" autoComplete="email" placeholder="you@example.com"/></label>
         <label className="field">Mobile number<input required type="tel" name="phone" autoComplete="tel" minLength={7} maxLength={25} placeholder="+91 98765 43210"/></label>
-        <label className="field">What would you like painted?<input required name="painting_type" minLength={2} maxLength={120} placeholder="Portrait, landscape, pet, memory…"/></label>
+        <label className="field">What would you like us to make?<select required name="painting_type" defaultValue={gift?.label ?? ''}><option value="" disabled>Choose a type</option><option>Personal portrait</option><option>Pet portrait</option><option>Wedding keepsake</option><option>Traditional painting</option>{customGiftTypes.map(({ slug, label }) => <option key={slug}>{label}</option>)}<option>Something else</option></select></label>
       </div>
     </section>
 

@@ -1,3 +1,4 @@
+import MobileMenu from '@/components/mobile-menu';
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, UserRound } from "lucide-react";
@@ -47,8 +48,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <header className="craft-header">
           <div className="craft-header-inner">
             <div className="craft-brand-block">
-              <Link className="craft-brand" href="/">{settings.site_name}<span>.</span></Link>
-              <p className="craft-tagline">{settings.site_tagline}</p>
+              <MobileMenu brand={settings.site_name} links={mobileLinks} />
+              <div className="craft-brand-copy">
+                <Link className="craft-brand" href="/">{settings.site_name}<span>.</span></Link>
+                <p className="craft-tagline">{settings.site_tagline}</p>
+              </div>
             </div>
             <div className="craft-header-right">
               <nav className="craft-nav" aria-label="Main navigation">
@@ -61,7 +65,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                 {settingOn(settings.show_contact)&&<Link href="/contact">{settings.nav_contact_label}</Link>}
               </nav>
               <div className="craft-header-icons">
-                <SiteControls brand={settings.site_name} links={mobileLinks} showContact={settingOn(settings.show_contact)} />
+                <SiteControls showContact={settingOn(settings.show_contact)} />
                 <Link href="/account" aria-label="Your account"><UserRound size={19} /></Link>
                 <CartCount />
               </div>
