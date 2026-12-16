@@ -1,6 +1,6 @@
 'use client';
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 const walls=[['Warm ivory','#eee8db'],['Sage','#bbc7b2'],['Terracotta','#b97b63'],['Midnight','#263e47']];
 

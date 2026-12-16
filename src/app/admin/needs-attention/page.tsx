@@ -13,7 +13,7 @@ function Queue({ title, items }: { title: string; items: { id: string; href: str
 
 export default async function NeedsAttentionPage() {
   const db = await requireAdminDb();
-  const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format();
   const [confirm, dispatch, cod, requests, reminders, quotes, emails, canWrite] = await Promise.all([
     db.from('orders').select('id').eq('status', 'pending_confirmation').order('created_at').limit(50),
     db.from('orders').select('id,dispatch_due').in('status', ['confirmed','preparing'])
