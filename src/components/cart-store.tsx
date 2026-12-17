@@ -7,7 +7,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { recordCustomerActivity } from '@/lib/customer-activity';
 import { ShoppingBag, Trash2 } from 'lucide-react';
 
-export type CartItem = { id: string; slug: string; title: string; price: number; image_url: string | null; quantity: number };
+export type CartItem = { id: string; slug: string; title: string; price: number; image_url: string | null; quantity: number; personalization?: { size: string; photo: string } };
+export const cartLineKey = (item: CartItem) => item.personalization?.photo ?? item.id;
 type CartContextValue = { items: CartItem[]; add: (item: Omit<CartItem, 'quantity'>) => void; remove: (id: string) => void; clear: () => void };
 const CartContext = createContext<CartContextValue | null>(null);
 const STORAGE_KEY = 'art-house-cart-v1';
@@ -49,15 +50,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [pathname]);
   const add = useCallback((item: Omit<CartItem, 'quantity'>) => {
     const current = cartSnapshot;
-    const existing = current.find(row => row.id === item.id);
+    const existing = current.find(row => cartLineKey(row) === (item.personalization?.photo ?? item.id));
     if (existing) return;
     publishCart([...current, { ...item, quantity: 1 }]);
     void recordCustomerActivity('cart_added', item.id);
   }, []);
   const remove = useCallback((id: string) => {
-    if (!cartSnapshot.some(row => row.id === id)) return;
-    publishCart(cartSnapshot.filter(row => row.id !== id));
-    void recordCustomerActivity('cart_removed', id);
+    const item = cartSnapshot.find(row => cartLineKey(row) === id);
+    if (!item) return;
+    publishCart(cartSnapshot.filter(row => cartLineKey(row) !== id));
+    void recordCustomerActivity('cart_removed', item.id);
   }, []);
   const clear = useCallback(() => publishCart([]), []);
   const value = useMemo(() => ({ items, add, remove, clear }), [items, add, remove, clear]);
@@ -79,9 +81,9 @@ export function CartContents() {
   const { items, remove } = useCart();
   const total = items.reduce((sum, item) => sum + Number(item.price), 0);
   if (!items.length) return <div className="empty-card">Your cart is waiting for a piece you love.<p><Link className="text-link" href="/shop">Browse paintings</Link></p></div>;
-  return <div className="cart-layout"><section className="cart-items" aria-label="Items in your cart">{items.map(item => <article className="cart-item" key={item.id}>
+  return <div className="cart-layout"><section className="cart-items" aria-label="Items in your cart">{items.map(item => <article className="cart-item" key={cartLineKey(item)}>
     <Link href={`/shop/${item.slug}`} className="cart-item-image">{item.image_url ? <Image width={640} height={640} src={item.image_url} alt=""/> : <span aria-hidden="true">✳</span>}</Link>
-    <div className="cart-item-info"><Link href={`/shop/${item.slug}`}><strong>{item.title}</strong></Link><span>₹{Number(item.price).toLocaleString('en-IN')}</span><span className="muted">One original painting</span></div>
-    <button type="button" className="cart-remove" onClick={() => remove(item.id)} aria-label={`Remove ${item.title}`}><Trash2 size={17}/></button>
+    <div className="cart-item-info"><Link href={`/shop/${item.slug}`}><strong>{item.title}</strong></Link><span>₹{Number(item.price).toLocaleString('en-IN')}</span><span className="muted">{item.personalization ? 'Personalized gift · ' + item.personalization.size : 'One original painting'}</span></div>
+    <button type="button" className="cart-remove" onClick={() => remove(cartLineKey(item))} aria-label={`Remove ${item.title}`}><Trash2 size={17}/></button>
   </article>)}</section><aside className="cart-summary"><h2>Order summary</h2><div className="cart-summary-row"><span>Artwork ({items.reduce((n,i)=>n+i.quantity,0)} items)</span><strong>₹{total.toLocaleString('en-IN')}</strong></div><p>Delivery cost will be confirmed by the studio before dispatch.</p><button className="button primary cart-checkout-button" onClick={() => { void recordCustomerActivity('checkout_started'); router.push('/cart/checkout'); }}>Continue to delivery details</button><Link className="cart-continue" href="/shop">Continue shopping</Link></aside></div>;
 }

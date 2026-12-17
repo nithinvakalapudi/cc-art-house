@@ -1,10 +1,15 @@
-import { devotionalCategory } from '@/lib/custom-gift-types';
+import AdminListingIdentity from '@/components/admin-listing-identity';
+import AdminCatalogueImage from '@/components/admin-catalogue-image';
+import AdminProductSizes from '@/components/admin-product-sizes';
+import { findStorefrontCategory } from '@/lib/custom-gift-types';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { isAdmin, requireAdminDb } from '@/lib/supabase-server';
 import { updateProduct } from '../product-action';
 import AdminSubmitButton from '@/components/admin-submit-button';
+
+const isListingCategory = (slug: string) => slug !== 'custom-paintings' && !!findStorefrontCategory(slug);
 
 export default async function EditPainting({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> }) {
   const { id } = await params;
@@ -27,13 +32,13 @@ export default async function EditPainting({ params, searchParams }: { params: P
     <div className="panel">
       {painting.image_url && <Image width={800} height={800} src={painting.image_url} alt={painting.title} className="admin-product-preview" />}
       <form action={action} className="form-grid">
-        <label className="field">Title<input name="title" defaultValue={painting.title} required /></label>
-        <label className="field">Slug<input name="slug" defaultValue={painting.slug} required pattern="[a-z0-9-]+" /></label>
+        <AdminListingIdentity initialTitle={painting.title} initialSlug={painting.slug} />
         <label className="field">Original price (INR; 0 = on request)<input name="price" type="number" min="0" step="0.01" defaultValue={painting.original_price || painting.price} required /></label>
         <label className="field">Discount percentage<input name="discount_percent" type="number" min="0" max="95" step="1" defaultValue={painting.original_price ? Math.round((1 - Number(painting.price) / Number(painting.original_price)) * 100) : 0} /><small>Enter 0 to remove the offer.</small></label>
-        <label className="field">Category<select name="category_id" defaultValue={painting.category_id || ''}><option value="">No category</option>{categories?.filter(c => c.slug === devotionalCategory.slug || c.id === painting.category_id).map(c => <option key={c.id} value={c.id}>{c.slug === devotionalCategory.slug ? devotionalCategory.label : 'Existing category'}</option>)}</select></label>
+        <label className="field">Category<select name="category_id" defaultValue={painting.category_id || ''}><option value="">No category</option>{categories?.filter(c => isListingCategory(c.slug) || c.id === painting.category_id).map(c => <option key={c.id} value={c.id}>{findStorefrontCategory(c.slug)?.label ?? 'Existing category'}</option>)}</select></label>
         <label className="field">Medium and materials<input name="medium" defaultValue={painting.medium || ''} placeholder="Add only when confirmed" /></label>
         <label className="field">Dimensions<input name="dimensions" defaultValue={painting.dimensions || ''} placeholder="Add only when confirmed" /></label>
+        <AdminProductSizes sizes={painting.personalization_sizes} prices={painting.personalization_original_prices} />
         <label className="field full">Artwork story and maker’s note<textarea name="description" rows={5} defaultValue={painting.description || ''} /></label>
         <label className="field full">Artist inspiration<textarea name="inspiration" rows={3} defaultValue={painting.inspiration || ''} placeholder="The memory, place, or idea behind this piece"/></label>
         <label className="field full">Care instructions<textarea name="care_instructions" rows={3} defaultValue={painting.care_instructions || ''} placeholder="How the collector should protect and clean the artwork"/></label>
@@ -45,10 +50,10 @@ export default async function EditPainting({ params, searchParams }: { params: P
         <label className="field full">Artist video URL<input type="url" name="artist_video_url" defaultValue={painting.artist_video_url || ''} placeholder="https://…"/></label>
         <label className="field">Before/reference image URL<input name="reference_image_url" defaultValue={painting.reference_image_url || ''} placeholder="Use only with customer permission"/></label>
         <label className="field">Finished artwork image URL<input name="completed_image_url" defaultValue={painting.completed_image_url || ''}/></label>
-        <label className="field full">Main artwork image URL or gallery path<input name="image_url" defaultValue={painting.image_url || ''} placeholder="https://… or /artist-gallery/image.jpg" /></label>
+        <div className="full"><AdminCatalogueImage name="image_url" label="Main listing image" initialUrl={painting.image_url || ''} /></div>
         {(['Detail view', 'Framed view', 'In a room for scale'] as const).map((label, index) => {
           const image = images?.find(item => item.sort_order === index + 1);
-          return <div className="admin-gallery-pair" key={label}><label className="field">{label} image URL<input name={`gallery_url_${index + 1}`} defaultValue={image?.url || ''} placeholder="https://… or /artist-gallery/image.jpg" /></label><label className="field">Image description<input name={`gallery_alt_${index + 1}`} defaultValue={image?.alt_text || ''} maxLength={180} /></label></div>;
+          return <div className="admin-gallery-pair" key={label}><AdminCatalogueImage name={`gallery_url_${index + 1}`} label={`${label} image`} initialUrl={image?.url || ''} /><label className="field">Image description<input name={`gallery_alt_${index + 1}`} defaultValue={image?.alt_text || ''} maxLength={180} /></label></div>;
         })}
         <label className="field">Availability<select name="available" defaultValue={painting.available ? 'true' : 'false'}><option value="true">Available</option><option value="false">Sold</option></select></label>
         <label><input type="checkbox" name="published" defaultChecked={painting.published} /> Publish in shop</label>

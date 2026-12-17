@@ -10,7 +10,7 @@ import { createBrowserClient } from '@supabase/ssr';
 
 import Link from 'next/link';
 
-import { useCart } from './cart-store';
+import { cartLineKey, useCart } from './cart-store';
 import CheckoutPromotionCode from './checkout-promotion-code';
 import { recordCustomerActivity } from '@/lib/customer-activity';
 import { recordCheckoutDiagnostic } from '@/lib/checkout-diagnostics';
@@ -77,7 +77,7 @@ export default function CheckoutForm({ identity, wallet }: { identity: { name: s
       details.delivery_method = 'shipping';
       Object.assign(details,{hide_price_in_package:form.get('hide_price_in_package')==='on',handwritten_note:form.get('handwritten_note')==='on',whatsapp_opt_in:form.get('whatsapp_opt_in')==='on'});
 
-      const scope = 'checkout-attempt:' + auth.user.id + ':' + items.map(item => item.id + ':' + item.quantity).sort().join(',');
+      const scope = 'checkout-attempt:' + auth.user.id + ':' + items.map(item => cartLineKey(item) + ':' + (item.personalization?.size ?? '') + ':' + item.quantity).sort().join(',');
       if (attempt.current?.scope !== scope) {
         let key: string = crypto.randomUUID();
         try {
@@ -97,12 +97,12 @@ export default function CheckoutForm({ identity, wallet }: { identity: { name: s
 
         p_gift_message: String(form.get('gift_message') || '').trim(),
 
-        p_items: items.map(item => ({ product_id: item.id, quantity: item.quantity })),
+        p_items: items.map(item => ({ product_id: item.id, quantity: item.quantity, personalization_size: item.personalization?.size, personalization_photo: item.personalization?.photo })),
         p_promo_code: promotion?.code || null,
 
       });
 
-      if (orderError) { recordCheckoutDiagnostic(orderError.message.includes('SOLD') ? 'item_unavailable' : orderError.message.includes('PRICE_ON_REQUEST') ? 'price_requires_quote' : orderError.message.includes('PROMO_') ? 'coupon_rejected' : 'order_rejected'); setError(orderError.message.includes('WALLET_') ? 'Wallet redemption could not be applied. Check your available balance and leave an amount payable on delivery.' : orderError.message.includes('SOLD') ? 'One of these paintings is no longer available. Refresh your cart and try again.' : orderError.message.includes('PRICE_ON_REQUEST') ? 'A painting in your cart needs a custom quote. Please remove it and contact the studio.' : orderError.message.includes('PROMO_FIRST_ORDER_ONLY') ? 'WELCOME10 is only available on your first order. Remove the coupon or use another offer.' : orderError.message.includes('PROMO_') ? 'That coupon is no longer available. Review the code and try again.' : 'We could not place your order. Please check your details and try again.'); return; }
+      if (orderError) { recordCheckoutDiagnostic(orderError.message.includes('SOLD') ? 'item_unavailable' : orderError.message.includes('PRICE_ON_REQUEST') ? 'price_requires_quote' : orderError.message.includes('PROMO_') ? 'coupon_rejected' : 'order_rejected'); setError(orderError.message.includes('GIFT_SIZE_UNAVAILABLE') ? 'That size is no longer offered. Remove the gift and add it again with an available size.' : orderError.message.includes('GIFT_PERSONALIZATION') ? 'A personalized gift needs its size and photo. Remove it and add it again from the design page.' : orderError.message.includes('WALLET_') ? 'Wallet redemption could not be applied. Check your available balance and leave an amount payable on delivery.' : orderError.message.includes('SOLD') ? 'One of these paintings is no longer available. Refresh your cart and try again.' : orderError.message.includes('PRICE_ON_REQUEST') ? 'A painting in your cart needs a custom quote. Please remove it and contact the studio.' : orderError.message.includes('PROMO_FIRST_ORDER_ONLY') ? 'WELCOME10 is only available on your first order. Remove the coupon or use another offer.' : orderError.message.includes('PROMO_') ? 'That coupon is no longer available. Review the code and try again.' : 'We could not place your order. Please check your details and try again.'); return; }
 
       const id = typeof data === 'string' ? data : (data as { id?: string } | null)?.id;
       if (id) {
@@ -153,7 +153,7 @@ export default function CheckoutForm({ identity, wallet }: { identity: { name: s
   const credit = applyMaximumCredit ? creditLimit : Math.round(Number(creditInput) * 100);
   const cashEstimate = Math.max(0, eligiblePaise - credit - points * 10) / 100 + (deliveryQuote?.fee ?? 0);
 
-  return <><section className="checkout-order-review"><h2>Your order</h2>{items.map(item=><div className="checkout-review-item" key={item.id}><span>{item.title}<small> · Qty {item.quantity}</small></span><strong>₹{(Number(item.price)*item.quantity).toLocaleString('en-IN')}</strong></div>)}<div className="checkout-review-total"><span>Artwork subtotal</span><strong>₹{total.toLocaleString('en-IN')}</strong></div><CheckoutPromotionCode subtotal={total} onApplied={setPromotion}/>{promotion&&<><div className="checkout-review-total checkout-discount-row"><span>{promotion.code} discount</span><strong>−₹{promotion.discount.toLocaleString('en-IN')}</strong></div><div className="checkout-review-total"><span>After coupon (delivery not included)</span><strong>₹{Math.max(0,total-promotion.discount).toLocaleString('en-IN')}</strong></div></>}</section><form className="checkout-form" onSubmit={submit}>
+  return <><section className="checkout-order-review"><h2>Your order</h2>{items.map(item=><div className="checkout-review-item" key={cartLineKey(item)}><span>{item.title}{item.personalization && <small> · {item.personalization.size}</small>}<small> · Qty {item.quantity}</small></span><strong>₹{(Number(item.price)*item.quantity).toLocaleString('en-IN')}</strong></div>)}<div className="checkout-review-total"><span>Items subtotal</span><strong>₹{total.toLocaleString('en-IN')}</strong></div><CheckoutPromotionCode subtotal={total} onApplied={setPromotion}/>{promotion&&<><div className="checkout-review-total checkout-discount-row"><span>{promotion.code} discount</span><strong>−₹{promotion.discount.toLocaleString('en-IN')}</strong></div><div className="checkout-review-total"><span>After coupon (delivery not included)</span><strong>₹{Math.max(0,total-promotion.discount).toLocaleString('en-IN')}</strong></div></>}</section><form className="checkout-form" onSubmit={submit}>
 
     <h2>Delivery details</h2><p className="muted">We’ll use your account email for order updates.</p>
 

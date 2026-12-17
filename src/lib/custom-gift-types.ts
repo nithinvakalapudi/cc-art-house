@@ -6,9 +6,12 @@ export const customGiftTypes = [
   { slug: 'custom-hampers', label: 'Custom hampers' },
 ];
 
-export function customRequestHref(type?: string) {
+export function customRequestHref(type?: string, design?: string) {
   const gift = customGiftTypes.find(item => item.slug === type);
-  return gift ? '/custom-art?type=' + gift.slug + '#request' : '/custom-art#request';
+  if (!gift) return '/custom-art#request';
+  const params = new URLSearchParams({ type: gift.slug });
+  if (design) params.set('design', design);
+  return '/custom-art?' + params + '#request';
 }
 
 export const devotionalCategory = { slug: 'traditional-art', label: 'Devotional paintings', href: '/shop?category=traditional-art' };
@@ -20,7 +23,7 @@ export const paintingCategories = [
 
 export const storefrontCategories = [
   ...paintingCategories,
-  ...customGiftTypes.map(gift => ({ ...gift, href: customRequestHref(gift.slug) })),
+  ...customGiftTypes.map(gift => ({ ...gift, href: `/shop?category=${gift.slug}` })),
 ];
 
 export function findStorefrontCategory(slug?: string) {

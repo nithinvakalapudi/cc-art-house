@@ -1,5 +1,7 @@
 'use server';
 
+import { formatGiftSize } from '@/lib/gift-size';
+import { customGiftTypes } from '@/lib/custom-gift-types';
 import { z } from 'zod';
 import { revalidatePath, updateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -34,9 +36,24 @@ function parseProduct(form: FormData) {
     if (!artworkImage.safeParse(url).success || alt.length > 180) throw new Error('Check the extra image URLs and descriptions.');
     if (url) gallery.push({ url, alt_text: alt || d.title, sort_order: index });
   }
-  const finalPrice = d.discount_percent > 0 ? Math.round(d.price * (1 - d.discount_percent / 100) * 100) / 100 : d.price;
+  const enteredSizes = form.getAll('personalization_size').map(value => String(value).trim()).filter(Boolean);
+  const sizes = enteredSizes.map(value => formatGiftSize(value));
+  if (sizes.length && (sizes.length !== 4 || sizes.some(value => !value || value.length > 120))) {
+    throw new Error('Enter four sizes as two positive numbers, for example 4 x 5.');
+  }
+  const sizeKeys = sizes.map(value => value?.split(' x ').map(Number).join(' x '));
+  if (new Set(sizeKeys).size !== sizes.length) throw new Error('Enter four different sizes.');
+  const enteredPrices = form.getAll('personalization_price').map(value => String(value).trim());
+  const prices = enteredPrices.some(Boolean) ? enteredPrices.map(Number) : [];
+  const discounted = (price: number) => Math.round(price * (1 - d.discount_percent / 100) * 100) / 100;
+  if (prices.length && (sizes.length !== 4 || prices.length !== 4 || prices.some(price =>
+    !Number.isFinite(price) || price > 9999999999.99 || price <= 0 || discounted(price) <= 0))) {
+    throw new Error('Enter a positive price for each of the four sizes.');
+  }
+  const basePrice = prices.length ? Math.min(...prices) : d.price;
+  const finalPrice = discounted(basePrice);
   return { values: {
-    title: d.title, slug: d.slug, price: finalPrice, original_price: d.discount_percent > 0 ? d.price : null, medium: d.medium || null,
+    title: d.title, slug: d.slug, price: finalPrice, original_price: d.discount_percent > 0 ? basePrice : null, medium: d.medium || null,
     dimensions: d.dimensions || null, description: d.description || null,
     image_url: d.image_url || null, category_id: d.category_id || null,
     available: d.available === 'true', published: form.has('published'),
@@ -45,8 +62,17 @@ function parseProduct(form: FormData) {
     edition_number: d.edition_number ? Number(d.edition_number) : null, edition_total: d.edition_total ? Number(d.edition_total) : null,
     palette: d.palette.split(',').map(value => value.trim()).filter(Boolean), room_tags: d.room_tags.split(',').map(value => value.trim()).filter(Boolean),
     artist_video_url: d.artist_video_url || null, reference_image_url: d.reference_image_url || null, completed_image_url: d.completed_image_url || null,
-    reservation_enabled: false,
+    reservation_enabled: false, personalization_original_prices: prices, personalization_prices: prices.map(discounted), personalization_sizes: sizes.filter((size): size is string => size !== null),
   }, gallery };
+}
+
+async function validateGiftListing(db: NonNullable<Awaited<ReturnType<typeof serverDb>>>, values: ReturnType<typeof parseProduct>['values']) {
+  if (!values.category_id || !values.published || values.archived) return;
+  const { data: category, error } = await db.from('categories').select('slug').eq('id', values.category_id).single();
+  if (error) throw new Error('Could not verify the selected category.');
+  if (customGiftTypes.some(gift => gift.slug === category?.slug) && (values.price <= 0 || !values.image_url || values.personalization_sizes.length !== 4 || values.personalization_prices.length !== 4)) {
+    throw new Error('Add a design photo and four sizes with their prices before publishing a personalized gift.');
+  }
 }
 
 function refresh(slug: string) {
@@ -59,7 +85,10 @@ export async function saveProduct(form: FormData) {
   if (!await isAdmin()) throw new Error('Unauthorized');
   const { values, gallery } = parseProduct(form);
   const db = await serverDb(); if (!db) throw new Error('Database unavailable');
-  const { data: created, error } = await db.from('products').insert(values).select('id').single();
+  await validateGiftListing(db, values);
+  const authenticityCode = 'CCA-' + crypto.randomUUID().replaceAll('-', '').toUpperCase();
+  const { data: created, error } = await db.from('products')
+    .insert({ ...values, authenticity_code: authenticityCode }).select('id').single();
   if (error || !created) throw new Error(error?.message || 'Unable to save painting');
   if (gallery.length) {
     const result = await db.from('product_images').insert(gallery.map(item => ({ ...item, product_id: created.id })));
@@ -73,6 +102,7 @@ export async function updateProduct(id: string, form: FormData) {
   if (!await isAdmin()) throw new Error('Unauthorized');
   const { values, gallery } = parseProduct(form);
   const db = await serverDb(); if (!db) throw new Error('Database unavailable');
+  await validateGiftListing(db, values);
   const { data: existing, error: readError } = await db.from('products').select('slug').eq('id', id).single();
   if (readError || !existing) throw new Error('Painting not found');
   const { error } = await db.from('products').update(values).eq('id', id);

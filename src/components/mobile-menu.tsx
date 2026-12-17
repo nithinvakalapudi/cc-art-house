@@ -1,6 +1,6 @@
 'use client';
 
-import { customGiftTypes, customRequestHref, paintingCategories } from '@/lib/custom-gift-types';
+import { paintingCategories, storefrontCategories } from '@/lib/custom-gift-types';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowRight, Menu, ShoppingBag, UserRound, X } from 'lucide-react';
@@ -37,7 +37,7 @@ export default function MobileMenu({ brand, links }: { brand: string; links: str
         </nav>
         <h2 className="mobile-menu-section-title">Custom gifts</h2>
         <nav className="mobile-nav-links" aria-label="Custom gifts">
-          {customGiftTypes.map(({slug, label}) => <Link key={slug} href={customRequestHref(slug)} onClick={() => menuDialog.current?.close()}>
+          {storefrontCategories.slice(paintingCategories.length).map(({slug, label, href}) => <Link key={slug} href={href} onClick={() => menuDialog.current?.close()}>
             <span>{label}</span><ArrowRight size={16} aria-hidden="true" />
           </Link>)}
         </nav>

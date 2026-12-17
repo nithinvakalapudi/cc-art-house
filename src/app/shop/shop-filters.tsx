@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import { Button, Field, Grid, Input, NativeSelect } from '@flowstack-ui/brick';
-import { customGiftTypes, findStorefrontCategory, devotionalCategory, paintingCategories } from '@/lib/custom-gift-types';
+import { customGiftTypes, findStorefrontCategory, paintingCategories } from '@/lib/custom-gift-types';
 
 export default function ShopFilters({ params }: {
   params: { category?: string; q?: string; sort?: string; available?: string; budget?: string };
@@ -18,7 +18,7 @@ export default function ShopFilters({ params }: {
     const form = new FormData(event.currentTarget);
     const category = String(form.get('category') ?? '');
     const destination = findStorefrontCategory(category);
-    if (destination && destination.slug !== devotionalCategory.slug) {
+    if (destination?.slug === 'custom-paintings') {
       startTransition(() => router.push(destination.href));
       return;
     }
@@ -47,6 +47,6 @@ export default function ShopFilters({ params }: {
 
     </div>
     {Object.values(params).some(Boolean) && <Link className="text-link" href="/shop">Clear filters</Link>}
-    <p className="shop-filter-help" aria-live="polite">{pending ? 'Updating your results…' : 'Choose a custom category to start a request, or search the paintings in stock.'}</p>
+    <p className="shop-filter-help" aria-live="polite">{pending ? 'Updating your results…' : 'Browse artwork and gift designs, or choose Custom paintings to request a commission.'}</p>
   </form>;
 }

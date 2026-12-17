@@ -9,6 +9,7 @@ export const settingDefaults = {
   contact_heading:'Contact us.',contact_intro:'Have a painting in mind, or just a question? We would love to hear from you.',contact_address:'Kundalahalli Gate, Bengaluru, Karnataka',contact_email:'ccarthouseofficial@gmail.com',contact_phone:'',whatsapp_number:'',instagram_handle:'@artworksof_cctwinzz',instagram_url:'https://www.instagram.com/artworksof_cctwinzz/',map_query:'Kundalahalli Gate, Bengaluru',
   home_label:'Home',nav_shop_label:'Shop paintings',nav_gallery_label:'Artist gallery',nav_style_label:'Style finder',nav_custom_label:'Custom artwork',nav_about_label:'Our story',nav_contact_label:'Contact',
   footer_explore_title:'Explore',footer_help_title:'Need help?',footer_account_title:'Your account',footer_copyright_line:'Handmade with care.',footer_link_1_label:'Frequently asked questions',footer_link_1_url:'/faq',footer_link_2_label:'Store policies',footer_link_2_url:'/policies',footer_link_3_label:'',footer_link_3_url:'',faq:'',policies:'',
+  custom_art_starting_price:'', custom_art_reply_estimate:'',
   show_gallery:'true',show_style_finder:'true',show_about:'true',show_contact:'true',gallery_auto_seconds:'5',gallery_curator_default:'false',
 } as const;
 export type SiteSettingKey=keyof typeof settingDefaults;

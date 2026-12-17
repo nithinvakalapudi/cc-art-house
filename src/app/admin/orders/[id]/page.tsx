@@ -21,9 +21,13 @@ export default async function AdminOrderDetail({ params, searchParams }: { param
   const canWrite = await isAdmin();
   const [{ data: order, error }, { data: items }] = await Promise.all([
     db.from('orders').select('*').eq('id', id).maybeSingle(),
-    db.from('order_items').select('id,product_title,product_slug,image_url,unit_price,quantity,line_total').eq('order_id', id),
+    db.from('order_items').select('id,product_title,product_slug,image_url,unit_price,quantity,line_total,personalization_size,personalization_photo').eq('order_id', id),
   ]);
   if (!order) notFound();
+  const giftPhotos = new Map(await Promise.all((items ?? []).filter(item => item.personalization_photo).map(async item => {
+    const { data } = await db.storage.from('gift-order-photos').createSignedUrl(item.personalization_photo, 300);
+    return [item.id, data?.signedUrl] as const;
+  })));
 
   const { data: history, error: historyError } = await db.from('admin_order_history')
     .select('id,actor_id,changes,created_at').eq('order_id',id).order('created_at',{ascending:false}).limit(50);
@@ -52,7 +56,7 @@ export default async function AdminOrderDetail({ params, searchParams }: { param
         {order.gift_message && <p><strong>Gift message:</strong> {order.gift_message}</p>}
       </section>
 
-      {canWrite ? <form action={updateOrder} className="panel order-update-form">
+      {canWrite ? <form key={order.updated_at} action={updateOrder} className="panel order-update-form">
         <h2>Fulfillment and payment</h2>
         <input type="hidden" name="id" value={order.id} />
         <label className="field">Order status<select name="status" defaultValue={order.status}>{statuses.map((status) => <option key={status} value={status}>{status === 'ready_for_pickup' ? 'Ready for collection' : label(status)}</option>)}</select></label>
@@ -73,7 +77,7 @@ export default async function AdminOrderDetail({ params, searchParams }: { param
 
     <section className="panel order-lines">
       <h2>Items ordered</h2>
-      {items?.map((item) => <div className="order-line" key={item.id}>{item.image_url && <Image width={96} height={96} src={item.image_url} alt="" />}<div><strong>{item.product_title}</strong><p className="muted">Original painting · Qty {item.quantity}</p></div><strong>{money(item.line_total)}</strong></div>)}
+      {items?.map((item) => <div className="order-line" key={item.id}>{item.image_url && <Image width={96} height={96} src={item.image_url} alt="" />}<div><strong>{item.product_title}</strong><p className="muted">{item.personalization_size ? 'Personalized gift · ' + item.personalization_size : 'Original painting'} · Qty {item.quantity}</p>{item.personalization_photo && (giftPhotos.get(item.id) ? <a href={giftPhotos.get(item.id)} target="_blank" rel="noreferrer">Open customer photo</a> : <p>Customer photo temporarily unavailable.</p>)}</div><strong>{money(item.line_total)}</strong></div>)}
       <div className="cart-summary-row"><span>Artwork subtotal</span><strong>{money(order.subtotal)}</strong></div>
       {Number(order.discount_amount) > 0 && <div className="cart-summary-row"><span>Promotion {order.promotion_code && `(${order.promotion_code})`}</span><strong>−{money(order.discount_amount)}</strong></div>}
       <div className="cart-summary-row"><span>Delivery</span><strong>{order.delivery_priced ? money(order.delivery_fee) : 'To be confirmed'}</strong></div>

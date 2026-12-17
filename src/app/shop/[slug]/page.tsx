@@ -1,6 +1,10 @@
+import { Gift, Hand, ImagePlus, PackageCheck } from 'lucide-react';
+import GiftPersonalization from '@/components/gift-personalization';
+import { customGiftTypes } from '@/lib/custom-gift-types';
 import Image from 'next/image';
 import { WishlistButton } from '@/components/wishlist';
 import ArtworkPreview from '@/components/artwork-preview';
+import RelatedPaintings from '@/components/related-paintings';
 import ProductReviews from '@/components/product-reviews';
 import PremiumArtworkActions from '@/components/premium-artwork-actions';
 import Link from 'next/link';
@@ -19,7 +23,7 @@ const paintingReads = new Map<string, ReturnType<typeof readPainting>>();
 async function readPainting(slug: string) {
   const db = publicDb();
   if (!db) throw new Error('Store connection is not configured');
-  const { data, error } = await db.from('products').select('*,product_images(url,alt_text,sort_order)')
+  const { data, error } = await db.from('products').select('*,categories(slug),product_images(url,alt_text,sort_order)')
     .eq('slug', slug).eq('published', true).eq('archived', false).maybeSingle();
   if (error) throw new Error('Artwork lookup failed');
   return data;
@@ -61,6 +65,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     return <div className="content artwork-load-error" role="alert"><h1>We couldn’t open this artwork</h1><p>The painting details are temporarily unavailable. Try again, or return to the collection.</p><div><Link className="button primary" href={`/shop/${encodeURIComponent(slug)}`}>Try again</Link><Link className="button outline" href="/shop">Back to paintings</Link></div></div>;
   }
   if (!painting) notFound();
+  const productCategory = Array.isArray(painting.categories) ? painting.categories[0] : painting.categories;
+  const gift = customGiftTypes.find(item => item.slug === productCategory?.slug);
   const discount = discountPercent(painting);
   const gallery = [...(painting.product_images || [])].sort((first, second) => first.sort_order - second.sort_order);
   const images: ArtworkImage[] = [
@@ -68,6 +74,50 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     ...gallery.map((image, index) => ({ url: image.url, alt: image.alt_text || `${painting.title}, view ${index + 2}`, label: image.alt_text || `View ${index + 2}` })),
   ];
   const artistSource = artistGallery.find(item => item.image === painting.image_url || (item.image === '/artist-gallery/traditional-portrait.jpg' && painting.image_url === '/artist-gallery/traditional-portrait-hd.png'));
+  if (gift) return <div className="gift-product">
+    <nav className="artwork-breadcrumb" aria-label="Breadcrumb">
+      <Link href="/shop">Shop</Link><span aria-hidden="true">/</span>
+      <Link href={`/shop?category=${gift.slug}`}>{gift.label}</Link>
+    </nav>
+    <div className="artwork-detail gift-product-detail">
+      <div className="gift-product-media">
+        <ArtworkGallery images={images} title={painting.title} gift />
+        <ul className="gift-product-benefits">
+          <li><Hand aria-hidden="true"/>Handmade with care</li>
+          <li><ImagePlus aria-hidden="true"/>Personalized with your photo</li>
+          <li><PackageCheck aria-hidden="true"/>Carefully packed</li>
+          <li><Gift aria-hidden="true"/>Made for gifting</li>
+        </ul>
+      </div>
+      <div className="artwork-detail-copy">
+        <span className="gift-product-category"><Gift size={16} aria-hidden="true"/> Personalized gift</span>
+        <h1>{painting.title === painting.slug ? painting.title.replaceAll('-', ' ').replace(/\b[a-z]/g, (letter: string) => letter.toUpperCase()) : painting.title}</h1>
+        <p className="gift-product-intro">Made to order with your photo.</p>
+        {(Number(painting.price) > 0 && painting.available
+          ? (painting.personalization_sizes?.length === 4
+            ? <GiftPersonalization item={{id:painting.id,slug:painting.slug,title:painting.title,price:Number(painting.price),image_url:painting.image_url}} sizes={painting.personalization_sizes} prices={painting.personalization_prices} originalPrices={painting.personalization_original_prices} originalPrice={painting.original_price} />
+            : <p>Size options are being prepared for this design.</p>)
+          : <p className="artwork-order-note">This design is currently unavailable.</p>)}
+
+      </div>
+    </div>
+    <section className="gift-product-information panel" aria-label="Product information">
+      <nav aria-label="Product details" className="gift-detail-nav">
+        <a href="#gift-description">Description</a>
+        {(painting.medium || painting.care_instructions) && <a href="#gift-care">Materials &amp; care</a>}
+        <a href="#gift-delivery">Shipping &amp; delivery</a>
+        <a href="#artwork-reviews">Reviews</a>
+      </nav>
+      <div className="gift-description" id="gift-description">
+        <div><h2>Description</h2><p>{painting.description || 'Choose a finished size and upload the photo you would like the studio to use.'}</p></div>
+        <aside><Gift aria-hidden="true"/><strong>Make it yours</strong><p>Turn a favourite memory into a handmade gift.</p></aside>
+      </div>
+      {(painting.medium || painting.care_instructions) && <div id="gift-care"><h2>Materials and care</h2><p>{painting.medium}</p><p>{painting.care_instructions}</p></div>}
+      <div id="gift-delivery"><h2>Shipping &amp; delivery</h2><p>Delivery charges are shown at checkout. Pay in cash on delivery.</p></div>
+      <div id="artwork-reviews"><Suspense fallback={null}><ProductReviews productId={painting.id}/></Suspense></div>
+    </section>
+    <Suspense fallback={null}><RelatedPaintings id={painting.id} categoryId={painting.category_id}/></Suspense>
+  </div>;
   return <>
     <div className="artwork-breadcrumb"><Link href="/shop">Paintings</Link><span aria-hidden="true">/</span><span>{painting.title}</span></div>
     <div className="artwork-detail">
@@ -88,6 +138,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       </div>
     </div>
     <div className="content"><ArtworkPreview image={painting.image_url} title={painting.title} dimensions={painting.dimensions}/>{painting.reference_image_url&&painting.completed_image_url&&<section className="before-after panel"><p className="craft-eyebrow">FROM MEMORY TO ART</p><h2>Reference and finished painting</h2><div><figure><Image width={800} height={800} src={painting.reference_image_url} alt="Customer reference supplied with permission"/><figcaption>Reference</figcaption></figure><figure><Image width={800} height={800} src={painting.completed_image_url} alt={`Completed ${painting.title}`}/><figcaption>Finished artwork</figcaption></figure></div></section>}</div>
-    <div id="artwork-reviews"><Suspense fallback={null}><ProductReviews productId={painting.id}/></Suspense></div><div className="artwork-detail-bottom"><h2>Looking for something personal?</h2><p>Tell us what you imagine and we’ll help plan a custom piece.</p><Link href="/custom-art">Explore custom artwork <ArrowRight size={17}/></Link></div>
+    <div id="artwork-reviews"><Suspense fallback={null}><ProductReviews productId={painting.id}/></Suspense></div>
+    <Suspense fallback={null}><RelatedPaintings id={painting.id} categoryId={painting.category_id}/></Suspense>
+    <div className="artwork-detail-bottom"><h2>Looking for something personal?</h2><p>Tell us what you imagine and we’ll help plan a custom piece.</p><Link href="/custom-art">Explore custom artwork <ArrowRight size={17}/></Link></div>
   </>;
 }
