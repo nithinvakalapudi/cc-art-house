@@ -39,6 +39,7 @@ export default async function EditPainting({ params, searchParams }: { params: P
         <label className="field">Medium and materials<input name="medium" defaultValue={painting.medium || ''} placeholder="Add only when confirmed" /></label>
         <label className="field">Dimensions<input name="dimensions" defaultValue={painting.dimensions || ''} placeholder="Add only when confirmed" /></label>
         <AdminProductSizes sizes={painting.personalization_sizes} prices={painting.personalization_original_prices} />
+        <label className="field">Gift preparation days<input name="gift_preparation_days" type="number" min="0" max="90" step="1" defaultValue={painting.gift_preparation_days ?? ""} /><small>Count from approval of the proof. Leave blank if timing varies.</small></label>
         <label className="field full">Artwork story and maker’s note<textarea name="description" rows={5} defaultValue={painting.description || ''} /></label>
         <label className="field full">Artist inspiration<textarea name="inspiration" rows={3} defaultValue={painting.inspiration || ''} placeholder="The memory, place, or idea behind this piece"/></label>
         <label className="field full">Care instructions<textarea name="care_instructions" rows={3} defaultValue={painting.care_instructions || ''} placeholder="How the collector should protect and clean the artwork"/></label>

@@ -42,7 +42,7 @@ export default async function CustomArt({ searchParams }: { searchParams: Promis
       {design.image_url && <Image src={design.image_url} alt={design.title} width={480} height={480} unoptimized style={{ maxWidth: '100%', height: 'auto' }}/>}
       <p>Made to order</p>
       {design.personalization_sizes.length !== 4 ? <p>Size options are being prepared for this design.</p>
-        : user ? <GiftPersonalization item={{ id: design.id, slug: design.slug, title: design.title, image_url: design.image_url, price: Number(design.price) }} sizes={design.personalization_sizes} prices={design.personalization_prices} originalPrices={design.personalization_original_prices} originalPrice={design.original_price} />
+        : user ? <GiftPersonalization item={{ id: design.id, slug: design.slug, title: design.title, image_url: design.image_url, price: Number(design.price) }} sizes={design.personalization_sizes} prices={design.personalization_prices} originalPrices={design.personalization_original_prices} originalPrice={design.original_price} signedIn />
         : <Link className="button primary" href={giftSignIn}>Sign in to personalize this gift</Link>}
     </> : <>
       <p>{user ? 'This design is unavailable for your current account or is no longer offered.' : 'Sign in to check whether this design is available to you.'}</p>

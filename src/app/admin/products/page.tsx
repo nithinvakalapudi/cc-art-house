@@ -28,6 +28,7 @@ export default async function Products() {
         <label className="field">Medium and materials<input name="medium" placeholder="Acrylic on canvas" /></label>
         <label className="field">Dimensions<input name="dimensions" placeholder="40 × 50 cm, unframed" /></label>
         <AdminProductSizes />
+        <label className="field">Gift preparation days<input name="gift_preparation_days" type="number" min="0" max="90" step="1" /><small>Count from approval of the proof. Leave blank if timing varies.</small></label>
         <label className="field full">Artwork story and maker’s note<textarea name="description" rows={5} placeholder="What inspired this piece? Describe its colours, texture, and the feeling it brings to a space." /></label>
         <div className="full"><AdminCatalogueImage name="image_url" label="Main listing image" /></div>
         {(['Detail view', 'Framed view', 'In a room for scale'] as const).map((label, index) => <div className="admin-gallery-pair" key={label}>

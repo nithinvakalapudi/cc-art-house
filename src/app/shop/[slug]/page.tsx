@@ -1,3 +1,5 @@
+import GiftDeliveryEstimate from '@/components/gift-delivery-estimate';
+import { currentUser, serverDb } from '@/lib/supabase-server';
 import { Gift, Hand, ImagePlus, PackageCheck } from 'lucide-react';
 import GiftPersonalization from '@/components/gift-personalization';
 import { customGiftTypes } from '@/lib/custom-gift-types';
@@ -47,7 +49,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   let painting;
   try { painting = await getPainting(slug); } catch { return {}; }
-  if (!painting && publicDb()) notFound();
+
   if (!painting) return {};
   return {
     title: `${painting.title} | ${searchSiteName}`,
@@ -56,13 +58,21 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function ProductPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ size?: string; edit?: string }> }) {
   const { slug } = await params;
   const db = publicDb();
   if (!db) return <div className="content artwork-load-error" role="alert"><h1>Artwork details are unavailable</h1><p>The store connection is not configured right now. Please try again later or return to the collection.</p><div><Link className="button outline" href="/shop">Back to paintings</Link></div></div>;
   let painting;
   try { painting = await getPainting(slug); } catch {
     return <div className="content artwork-load-error" role="alert"><h1>We couldn’t open this artwork</h1><p>The painting details are temporarily unavailable. Try again, or return to the collection.</p><div><Link className="button primary" href={`/shop/${encodeURIComponent(slug)}`}>Try again</Link><Link className="button outline" href="/shop">Back to paintings</Link></div></div>;
+  }
+  if (!painting && /^[a-z0-9-]{1,200}$/.test(slug)) {
+    const sessionDb = await serverDb();
+    if (sessionDb) {
+      const { data } = await sessionDb.from('products').select('*,categories(slug),product_images(url,alt_text,sort_order)')
+        .eq('slug', slug).eq('published', true).eq('archived', false).maybeSingle();
+      painting = data;
+    }
   }
   if (!painting) notFound();
   const productCategory = Array.isArray(painting.categories) ? painting.categories[0] : painting.categories;
@@ -74,6 +84,13 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     ...gallery.map((image, index) => ({ url: image.url, alt: image.alt_text || `${painting.title}, view ${index + 2}`, label: image.alt_text || `View ${index + 2}` })),
   ];
   const artistSource = artistGallery.find(item => item.image === painting.image_url || (item.image === '/artist-gallery/traditional-portrait.jpg' && painting.image_url === '/artist-gallery/traditional-portrait-hd.png'));
+  const [giftUser, giftQuery] = gift ? await Promise.all([currentUser(), searchParams]) : [null, null];
+  const benefits = <ul className="gift-product-benefits">
+          <li><Hand aria-hidden="true"/>Handmade with care</li>
+          <li><ImagePlus aria-hidden="true"/>Personalized with your photo</li>
+          <li><PackageCheck aria-hidden="true"/>Carefully packed</li>
+          <li><Gift aria-hidden="true"/>Made for gifting</li>
+        </ul>;
   if (gift) return <div className="gift-product">
     <nav className="artwork-breadcrumb" aria-label="Breadcrumb">
       <Link href="/shop">Shop</Link><span aria-hidden="true">/</span>
@@ -82,12 +99,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     <div className="artwork-detail gift-product-detail">
       <div className="gift-product-media">
         <ArtworkGallery images={images} title={painting.title} gift />
-        <ul className="gift-product-benefits">
-          <li><Hand aria-hidden="true"/>Handmade with care</li>
-          <li><ImagePlus aria-hidden="true"/>Personalized with your photo</li>
-          <li><PackageCheck aria-hidden="true"/>Carefully packed</li>
-          <li><Gift aria-hidden="true"/>Made for gifting</li>
-        </ul>
+        <div className="gift-benefits-desktop">{benefits}</div>
       </div>
       <div className="artwork-detail-copy">
         <span className="gift-product-category"><Gift size={16} aria-hidden="true"/> Personalized gift</span>
@@ -95,12 +107,13 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         <p className="gift-product-intro">Made to order with your photo.</p>
         {(Number(painting.price) > 0 && painting.available
           ? (painting.personalization_sizes?.length === 4
-            ? <GiftPersonalization item={{id:painting.id,slug:painting.slug,title:painting.title,price:Number(painting.price),image_url:painting.image_url}} sizes={painting.personalization_sizes} prices={painting.personalization_prices} originalPrices={painting.personalization_original_prices} originalPrice={painting.original_price} />
+            ? <GiftPersonalization item={{id:painting.id,slug:painting.slug,title:painting.title,price:Number(painting.price),image_url:painting.image_url}} sizes={painting.personalization_sizes} prices={painting.personalization_prices} originalPrices={painting.personalization_original_prices} originalPrice={painting.original_price} signedIn={!!giftUser} initialSize={giftQuery?.size} editKey={giftQuery?.edit} />
             : <p>Size options are being prepared for this design.</p>)
           : <p className="artwork-order-note">This design is currently unavailable.</p>)}
 
       </div>
     </div>
+    <div className="content"><GiftDeliveryEstimate days={painting.gift_preparation_days} /></div>
     <section className="gift-product-information panel" aria-label="Product information">
       <nav aria-label="Product details" className="gift-detail-nav">
         <a href="#gift-description">Description</a>
@@ -116,6 +129,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       <div id="gift-delivery"><h2>Shipping &amp; delivery</h2><p>Delivery charges are shown at checkout. Pay in cash on delivery.</p></div>
       <div id="artwork-reviews"><Suspense fallback={null}><ProductReviews productId={painting.id}/></Suspense></div>
     </section>
+    <div className="gift-benefits-mobile content">{benefits}</div>
     <Suspense fallback={null}><RelatedPaintings id={painting.id} categoryId={painting.category_id}/></Suspense>
   </div>;
   return <>

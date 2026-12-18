@@ -76,7 +76,7 @@ export default function Account() {
         return;
       }
       const params = new URLSearchParams(window.location.search);
-      if (params.get('returnTo') === 'gift' && /^[a-z0-9-]{1,200}$/.test(params.get('design') ?? '')) { window.location.replace('/shop/' + params.get('design')); return; }
+      if (params.get('returnTo') === 'gift' && /^[a-z0-9-]{1,200}$/.test(params.get('design') ?? '')) { window.location.replace('/shop/' + params.get('design') + '?' + new URLSearchParams({ size: params.get('size') ?? '' })); return; }
       if (params.get('returnTo') === 'custom-art') { window.location.replace(customRequestHref(params.get('type') ?? undefined, params.get('design') ?? undefined)); return; }
       if (params.get('returnTo') === 'checkout' || params.get('next') === '/cart/checkout') {
         window.location.replace('/cart/checkout');
@@ -155,7 +155,7 @@ export default function Account() {
       if (error) setMessage(authErrorMessage(error, mode));
       else {
         const params = new URLSearchParams(window.location.search);
-        if (data.session && params.get('returnTo') === 'gift' && /^[a-z0-9-]{1,200}$/.test(params.get('design') ?? '')) { window.location.replace('/shop/' + params.get('design')); return; }
+        if (data.session && params.get('returnTo') === 'gift' && /^[a-z0-9-]{1,200}$/.test(params.get('design') ?? '')) { window.location.replace('/shop/' + params.get('design') + '?' + new URLSearchParams({ size: params.get('size') ?? '' })); return; }
         if (data.session && params.get('returnTo') === 'custom-art') { window.location.replace(customRequestHref(params.get('type') ?? undefined, params.get('design') ?? undefined)); return; }
         if (data.session && (params.get('returnTo') === 'checkout' || params.get('next') === '/cart/checkout')) {
           window.location.replace('/cart/checkout');

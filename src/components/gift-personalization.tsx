@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { ImagePlus, ShoppingBag } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { WishlistButton } from './wishlist';
-import { useCart, type CartItem } from './cart-store';
+import { cartLineKey, useCart, type CartItem } from './cart-store';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -14,13 +14,14 @@ const db = url && key ? createBrowserClient(url, key) : null;
 const extensions: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 const money = (amount: number) => '₹' + amount.toLocaleString('en-IN');
 
-export default function GiftPersonalization({ item, sizes, prices = [], originalPrices = [], originalPrice }: {
-  item: Omit<CartItem, 'quantity'>; sizes: string[]; prices?: number[]; originalPrices?: number[]; originalPrice?: number;
+export default function GiftPersonalization({ item, sizes, prices = [], originalPrices = [], originalPrice, signedIn = false, initialSize, editKey }: {
+  item: Omit<CartItem, 'quantity'>; sizes: string[]; prices?: number[]; originalPrices?: number[]; originalPrice?: number; signedIn?: boolean; initialSize?: string; editKey?: string;
 }) {
-  const { add } = useCart();
+  const { add, items, replace } = useCart();
+  const editing = editKey ? items.find(row => row.id === item.id && row.personalization && cartLineKey(row).split("/").at(-1) === editKey) : undefined;
   const router = useRouter();
   const saving = useRef(false);
-  const [selectedSize, setSelectedSize] = useState(sizes[0] ?? '');
+  const [selectedSize, setSelectedSize] = useState(initialSize && sizes.includes(initialSize) ? initialSize : sizes[0] ?? '');
   const index = sizes.indexOf(selectedSize);
   const selectedPrice = Number(prices[index] ?? item.price);
   const original = Number(originalPrices[index] ?? originalPrice ?? selectedPrice);
@@ -29,6 +30,9 @@ export default function GiftPersonalization({ item, sizes, prices = [], original
   const [shareStatus, setShareStatus] = useState('');
   const [error, setError] = useState('');
   const [photo, setPhoto] = useState<File>();
+  const [zoom, setZoom] = useState(1);
+  const [horizontal, setHorizontal] = useState(50);
+  const [vertical, setVertical] = useState(50);
   const [preview, setPreview] = useState('');
   useEffect(() => () => {
     if (preview) URL.revokeObjectURL(preview);
@@ -40,8 +44,9 @@ export default function GiftPersonalization({ item, sizes, prices = [], original
     if (!db) { setError('Photo uploads are temporarily unavailable.'); return; }
 
     const photo = new FormData(event.currentTarget).get('photo');
-    const extension = photo instanceof File ? extensions[photo.type] : undefined;
-    if (!sizes.includes(selectedSize) || !(photo instanceof File) || !extension || !photo.size || photo.size > 5_000_000) {
+    const hasNewPhoto = photo instanceof File && photo.size > 0;
+    const extension = hasNewPhoto ? extensions[photo.type] : undefined;
+    if (!sizes.includes(selectedSize) || (hasNewPhoto ? !extension || photo.size > 5_000_000 : !editing?.personalization)) {
       setError('Select an available size and choose one JPG, PNG, or WebP photo up to 5 MB.');
       return;
     }
@@ -52,14 +57,33 @@ export default function GiftPersonalization({ item, sizes, prices = [], original
     try {
       const { data } = await db.auth.getUser();
       if (!data.user) {
-        const returnTo = '/account?' + new URLSearchParams({ returnTo: 'gift', design: item.slug });
+        const returnTo = '/account?' + new URLSearchParams({ returnTo: 'gift', design: item.slug, size: selectedSize });
         router.push(returnTo);
         return;
       }
-      const path = [data.user.id, item.id, crypto.randomUUID() + '.' + extension].join('/');
-      const { error: uploadError } = await db.storage.from('gift-order-photos').upload(path, photo, { contentType: photo.type });
-      if (uploadError) { setError('The photo could not be uploaded. Please try again.'); return; }
-      add({ ...item, price: selectedPrice, personalization: { size: selectedSize, photo: path } });
+      let path = editing?.personalization?.photo;
+      if (hasNewPhoto) {
+        const bitmap = await createImageBitmap(photo);
+        const canvas = document.createElement('canvas');
+        canvas.width = 800; canvas.height = 640;
+        const scale = Math.max(800 / bitmap.width, 640 / bitmap.height) * zoom;
+        const width = bitmap.width * scale;
+        const height = bitmap.height * scale;
+        const context = canvas.getContext('2d');
+        if (!context) { bitmap.close(); throw new Error('Photo editing unavailable'); }
+        context.drawImage(bitmap, (800 - width) * horizontal / 100, (640 - height) * vertical / 100, width, height);
+        bitmap.close();
+        const crop = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+        if (!crop) throw new Error('Could not prepare the photo');
+        path = [data.user.id, item.id, crypto.randomUUID() + '.jpg'].join('/');
+        const { error: uploadError } = await db.storage.from('gift-order-photos').upload(path, crop, { contentType: 'image/jpeg' });
+        if (uploadError) { setError('The photo could not be uploaded. Please try again.'); return; }
+      }
+      if (!path?.startsWith(data.user.id + '/')) { setError('Choose a photo for this account.'); return; }
+      const updated = { ...item, price: selectedPrice, personalization: { size: selectedSize, photo: path } };
+      if (editKey) {
+        if (!editing || !replace(cartLineKey(editing), updated)) { setError('This cart item is no longer available to edit.'); return; }
+      } else add(updated);
       router.push('/cart');
     } catch {
       setError('The gift could not be added. Please try again.');
@@ -75,8 +99,8 @@ export default function GiftPersonalization({ item, sizes, prices = [], original
       <p className="artwork-price">{money(selectedPrice)}</p>
       {discount > 0 && <span>{discount}% OFF</span>}
     </div>
-    <form className="panel gift-personalization" onSubmit={submit}>
-      <h2>Personalize this design</h2>
+    <form id="gift-personalization" className="panel gift-personalization" onSubmit={submit}>
+      <h2>{editKey ? "Edit personalization" : "Personalize this design"}</h2>
       <fieldset className="gift-size-picker" disabled={busy}>
         <legend>Finished size</legend>
         <div className="gift-size-grid">
@@ -88,19 +112,31 @@ export default function GiftPersonalization({ item, sizes, prices = [], original
           </label>)}
         </div>
       </fieldset>
+      {signedIn ? <>
       <label className="gift-photo-picker">
-        <input name="photo" type="file" required accept="image/jpeg,image/png,image/webp" disabled={busy}
+        <input name="photo" type="file" required={!editing} accept="image/jpeg,image/png,image/webp" disabled={busy}
           aria-label="Photo for your gift" onChange={event => {
             const file = event.target.files?.[0];
             setPhoto(file);
             setPreview(file && extensions[file.type] && file.size <= 5_000_000 ? URL.createObjectURL(file) : '');
           }} />
         {preview ? <Image src={preview} alt="Selected photo preview" width={48} height={48} unoptimized /> : <ImagePlus size={24} aria-hidden="true" />}
-        <span><strong>{photo?.name || 'Choose your photo'}</strong>
+        <span><strong>{photo?.name || (editing ? 'Replace photo (optional)' : 'Choose your photo')}</strong>
           <small>{photo ? 'Tap to replace photo' : 'JPG, PNG or WebP · up to 5 MB'}</small></span>
       </label>
+      {preview && <fieldset className="gift-frame-controls">
+        <legend>Adjust the photo inside the frame</legend>
+        <div className="gift-frame-preview"><Image src={preview} alt="Photo inside an illustrative frame" width={800} height={640} unoptimized style={{objectPosition: `${horizontal}% ${vertical}%`, transformOrigin: `${horizontal}% ${vertical}%`, transform: `scale(${zoom})`}} /></div>
+        <small>Illustrative opening. The studio will share a proof of the finished design.</small>
+        <label className="field">Zoom<input type="range" min="1" max="3" step="0.05" value={zoom} onChange={event => setZoom(Number(event.target.value))} /></label>
+        <label className="field">Horizontal position<input type="range" min="0" max="100" value={horizontal} onChange={event => setHorizontal(Number(event.target.value))} /></label>
+        <label className="field">Vertical position<input type="range" min="0" max="100" value={vertical} onChange={event => setVertical(Number(event.target.value))} /></label>
+      </fieldset>}
       {error && <p role="alert">{error}</p>}
-      <button className="button primary" type="submit" disabled={busy}><ShoppingBag size={18} aria-hidden="true" /> {busy ? 'Uploading photo…' : 'Add personalized gift to cart'}</button>
+      <button className="button primary" type="submit" disabled={busy}><ShoppingBag size={18} aria-hidden="true" /> {busy ? 'Uploading photo…' : editKey ? 'Save personalization' : 'Add personalized gift to cart'}</button>
+      </> : <a className="button primary" href={'/account?' + new URLSearchParams({
+        returnTo: 'gift', design: item.slug, size: selectedSize,
+      })}>Sign in to add your photo</a>}
       <div className="gift-product-actions">
         <WishlistButton id={item.id} />
         <button type="button" className="button outline" onClick={async () => {

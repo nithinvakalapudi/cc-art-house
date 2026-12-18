@@ -1,3 +1,4 @@
+import GiftFulfillment from '@/components/gift-fulfillment';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { serverDb } from '@/lib/supabase-server';
@@ -25,6 +26,7 @@ export default async function MyOrders() {
         <span><Link href={`/shop/${item.product_slug}`}>{item.product_title}</Link> <small>· {item.personalization_size ? 'Personalized gift · ' + item.personalization_size : 'Original painting'}</small></span><strong>₹{Number(item.unit_price).toLocaleString('en-IN')}</strong>
         {order.status === 'delivered' && item.product_id && <ReviewForm productId={item.product_id} itemId={item.id}/>}
       </div>)}</div>
+      {order.order_items?.filter(item => item.personalization_size).map(item => <GiftFulfillment key={item.id} itemId={item.id} orderId={order.id} closed={['cancelled','shipped','delivered'].includes(order.status)} />)}
       <div className="customer-order-address"><strong>{order.delivery_method === 'pickup' ? 'Collection' : 'Delivering to'}</strong><p>{order.customer_name}<br/>{order.delivery_method === 'pickup' ? 'Near Kundalahalli Gate, Bengaluru' : <>{order.address_line1}{order.address_line2 && `, ${order.address_line2}`}<br/>{order.city}, {order.state} {order.postal_code}, {order.country}</>}</p></div>
       <p className="muted">{order.delivery_priced ? `Delivery ₹${Number(order.delivery_fee).toLocaleString('en-IN')} confirmed` : 'Delivery charge will be confirmed by the studio'}{order.gift_wrap ? ' · Gift wrapping requested' : ''}</p>
       {order.gift_message && <p>Gift message: {order.gift_message}</p>}

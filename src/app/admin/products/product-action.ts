@@ -51,6 +51,8 @@ function parseProduct(form: FormData) {
     throw new Error('Enter a positive price for each of the four sizes.');
   }
   const basePrice = prices.length ? Math.min(...prices) : d.price;
+  const preparation = String(form.get("gift_preparation_days") ?? "").trim();
+  const preparationDays = preparation ? z.coerce.number().int().min(0).max(90).parse(preparation) : null;
   const finalPrice = discounted(basePrice);
   return { values: {
     title: d.title, slug: d.slug, price: finalPrice, original_price: d.discount_percent > 0 ? basePrice : null, medium: d.medium || null,
@@ -62,7 +64,7 @@ function parseProduct(form: FormData) {
     edition_number: d.edition_number ? Number(d.edition_number) : null, edition_total: d.edition_total ? Number(d.edition_total) : null,
     palette: d.palette.split(',').map(value => value.trim()).filter(Boolean), room_tags: d.room_tags.split(',').map(value => value.trim()).filter(Boolean),
     artist_video_url: d.artist_video_url || null, reference_image_url: d.reference_image_url || null, completed_image_url: d.completed_image_url || null,
-    reservation_enabled: false, personalization_original_prices: prices, personalization_prices: prices.map(discounted), personalization_sizes: sizes.filter((size): size is string => size !== null),
+    reservation_enabled: false, gift_preparation_days: preparationDays, personalization_original_prices: prices, personalization_prices: prices.map(discounted), personalization_sizes: sizes.filter((size): size is string => size !== null),
   }, gallery };
 }
 
@@ -86,16 +88,10 @@ export async function saveProduct(form: FormData) {
   const { values, gallery } = parseProduct(form);
   const db = await serverDb(); if (!db) throw new Error('Database unavailable');
   await validateGiftListing(db, values);
-  const authenticityCode = 'CCA-' + crypto.randomUUID().replaceAll('-', '').toUpperCase();
-  const { data: created, error } = await db.from('products')
-    .insert({ ...values, authenticity_code: authenticityCode }).select('id').single();
+  const { data: created, error } = await db.rpc('save_catalogue_listing', { p_id: null, p_values: values, p_gallery: gallery });
   if (error || !created) throw new Error(error?.message || 'Unable to save painting');
-  if (gallery.length) {
-    const result = await db.from('product_images').insert(gallery.map(item => ({ ...item, product_id: created.id })));
-    if (result.error) throw new Error(`Painting saved, but extra images failed: ${result.error.message}`);
-  }
   refresh(values.slug);
-  redirect(`/admin/products/${created.id}?saved=1`);
+  redirect(`/admin/products/${created}?saved=1`);
 }
 
 export async function updateProduct(id: string, form: FormData) {
@@ -105,24 +101,8 @@ export async function updateProduct(id: string, form: FormData) {
   await validateGiftListing(db, values);
   const { data: existing, error: readError } = await db.from('products').select('slug').eq('id', id).single();
   if (readError || !existing) throw new Error('Painting not found');
-  const { error } = await db.from('products').update(values).eq('id', id);
+  const { error } = await db.rpc('save_catalogue_listing', { p_id: id, p_values: values, p_gallery: gallery });
   if (error) throw new Error(error.message);
-  const { data: oldImages, error: imagesError } = await db.from('product_images').select('id,sort_order').eq('product_id', id);
-  if (imagesError) throw new Error(imagesError.message);
-  for (let index = 1; index <= 3; index++) {
-    const wanted = gallery.find(item => item.sort_order === index);
-    const old = oldImages?.find(item => item.sort_order === index);
-    if (wanted && old) {
-      const result = await db.from('product_images').update(wanted).eq('id', old.id);
-      if (result.error) throw new Error(result.error.message);
-    } else if (wanted) {
-      const result = await db.from('product_images').insert({ ...wanted, product_id: id });
-      if (result.error) throw new Error(result.error.message);
-    } else if (old) {
-      const result = await db.from('product_images').delete().eq('id', old.id);
-      if (result.error) throw new Error(result.error.message);
-    }
-  }
   refresh(existing.slug); refresh(values.slug);
   redirect(`/admin/products/${id}?saved=1`);
 }

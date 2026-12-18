@@ -9,7 +9,7 @@ import { ShoppingBag, Trash2 } from 'lucide-react';
 
 export type CartItem = { id: string; slug: string; title: string; price: number; image_url: string | null; quantity: number; personalization?: { size: string; photo: string } };
 export const cartLineKey = (item: CartItem) => item.personalization?.photo ?? item.id;
-type CartContextValue = { items: CartItem[]; add: (item: Omit<CartItem, 'quantity'>) => void; remove: (id: string) => void; clear: () => void };
+type CartContextValue = { items: CartItem[]; add: (item: Omit<CartItem, 'quantity'>) => void; replace: (key: string, item: Omit<CartItem, 'quantity'>) => boolean; remove: (id: string) => void; clear: () => void };
 const CartContext = createContext<CartContextValue | null>(null);
 const STORAGE_KEY = 'art-house-cart-v1';
 const EMPTY_CART: CartItem[] = [];
@@ -61,8 +61,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     publishCart(cartSnapshot.filter(row => cartLineKey(row) !== id));
     void recordCustomerActivity('cart_removed', item.id);
   }, []);
+  const replace = useCallback((key: string, item: Omit<CartItem, 'quantity'>) => {
+    if (!cartSnapshot.some(row => cartLineKey(row) === key && row.id === item.id)) return false;
+    publishCart(cartSnapshot.map(row => cartLineKey(row) === key ? { ...item, quantity: row.quantity } : row));
+    return true;
+  }, []);
   const clear = useCallback(() => publishCart([]), []);
-  const value = useMemo(() => ({ items, add, remove, clear }), [items, add, remove, clear]);
+  const value = useMemo(() => ({ items, add, replace, remove, clear }), [items, add, replace, remove, clear]);
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
 
@@ -83,7 +88,7 @@ export function CartContents() {
   if (!items.length) return <div className="empty-card">Your cart is waiting for a piece you love.<p><Link className="text-link" href="/shop">Browse paintings</Link></p></div>;
   return <div className="cart-layout"><section className="cart-items" aria-label="Items in your cart">{items.map(item => <article className="cart-item" key={cartLineKey(item)}>
     <Link href={`/shop/${item.slug}`} className="cart-item-image">{item.image_url ? <Image width={640} height={640} src={item.image_url} alt=""/> : <span aria-hidden="true">✳</span>}</Link>
-    <div className="cart-item-info"><Link href={`/shop/${item.slug}`}><strong>{item.title}</strong></Link><span>₹{Number(item.price).toLocaleString('en-IN')}</span><span className="muted">{item.personalization ? 'Personalized gift · ' + item.personalization.size : 'One original painting'}</span></div>
+    <div className="cart-item-info"><Link href={`/shop/${item.slug}`}><strong>{item.title}</strong></Link><span>₹{Number(item.price).toLocaleString('en-IN')}</span><span className="muted">{item.personalization ? 'Personalized gift · ' + item.personalization.size : 'One original painting'}</span>{item.personalization && <Link href={`/shop/${item.slug}?` + new URLSearchParams({ edit: cartLineKey(item).split("/").at(-1) ?? "", size: item.personalization.size }) + '#gift-personalization'}>Edit size or photo</Link>}</div>
     <button type="button" className="cart-remove" onClick={() => remove(cartLineKey(item))} aria-label={`Remove ${item.title}`}><Trash2 size={17}/></button>
   </article>)}</section><aside className="cart-summary"><h2>Order summary</h2><div className="cart-summary-row"><span>Artwork ({items.reduce((n,i)=>n+i.quantity,0)} items)</span><strong>₹{total.toLocaleString('en-IN')}</strong></div><p>Delivery cost will be confirmed by the studio before dispatch.</p><button className="button primary cart-checkout-button" onClick={() => { void recordCustomerActivity('checkout_started'); router.push('/cart/checkout'); }}>Continue to delivery details</button><Link className="cart-continue" href="/shop">Continue shopping</Link></aside></div>;
 }

@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   devIndicators: false,
   experimental: {
+    serverActions: { bodySizeLimit: '5mb' },
     agentUpgrade: "security",
   },
   async headers() {
