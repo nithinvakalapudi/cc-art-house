@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { requireAdminDb, isAdmin } from '@/lib/supabase-server';
 import { saveMaterial, saveOrderCost } from './actions';
+const currentTime = () => Date.now();
 const money = (value: number) => new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(value);
 export default async function StudioPlanning() {
   const db = await requireAdminDb();
@@ -21,7 +22,7 @@ export default async function StudioPlanning() {
     const customer = customers.get(order.user_id) ?? {count:0,total:0}; customer.count++; customer.total+=Number(order.total); customers.set(order.user_id,customer);
     if(order.promotion_code){const campaign=campaigns.get(order.promotion_code)??{count:0,total:0}; campaign.count++;campaign.total+=Number(order.total);campaigns.set(order.promotion_code,campaign);}
   }
-  const cutoff=Date.now()-30*86400000;
+  const cutoff=currentTime()-30*86400000;
   const recent=paid.filter(o=>new Date(o.created_at).getTime()>=cutoff).reduce((sum,o)=>sum+Number(o.total),0);
   return <div className="admin-feature-page"><h1>Studio planning</h1><p>Financial estimates use paid orders and recorded costs. Latest 1,000 orders.</p>{[orders,costs,materials,commissions].some(r=>r.error)&&<p role="alert">Some studio data could not be loaded.</p>}
     <section className="admin-feature-stats"><article><span>Recorded-cost profit</span><strong>{money(profit)}</strong><small>{known.length} of {paid.length} paid orders costed</small></article><article><span>Recorded margin</span><strong>{revenue?`${(profit/revenue*100).toFixed(1)}%`:'—'}</strong></article><article><span>Average customer spend</span><strong>{money(customers.size?[...customers.values()].reduce((s,c)=>s+c.total,0)/customers.size:0)}</strong></article><article><span>30-day run-rate forecast</span><strong>{money(recent)}</strong><small>Based on prior 30 days; excludes future assumptions</small></article></section>
@@ -31,3 +32,4 @@ export default async function StudioPlanning() {
     <section className="panel"><h2>Repeat customers and promotion performance</h2><p>{[...customers.values()].filter(c=>c.count>1).length} customers with multiple paid orders.</p>{[...campaigns].map(([code,c])=><p key={code}>{code} · {c.count} paid orders · {money(c.total)}</p>)}<Link href="/admin/insights">View detailed customer insights</Link></section>
   </div>;
 }
+

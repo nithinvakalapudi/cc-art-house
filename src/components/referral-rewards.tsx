@@ -14,7 +14,7 @@ export default function ReferralRewards() {
       if (error) setMessage('Referral rewards are temporarily unavailable.');
       else { setCode(data); setShare(window.location.origin + '/account?ref=' + data); }
     });
-    setInvitation(new URLSearchParams(window.location.search).get('ref') || '');
+    queueMicrotask(() => setInvitation(new URLSearchParams(window.location.search).get('ref') || ''));
   }, []);
   async function claim(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -24,3 +24,4 @@ export default function ReferralRewards() {
   }
   return <section className="panel"><h2>Invite a friend</h2><p>Earn ₹100 store credit when a new customer you invite completes their first paid delivery.</p>{code && <><p>{code}</p><CopyButton value={share} label="Copy invitation link"/></>}<form onSubmit={claim}><label className="field">Invitation code<input value={invitation} onChange={event => setInvitation(event.target.value)} required /></label><button className="button outline">Accept invitation</button></form>{message && <p role="status">{message}</p>}</section>;
 }
+
