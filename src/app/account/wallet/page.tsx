@@ -1,3 +1,4 @@
+import RedeemGiftCard from '@/components/redeem-gift-card';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { serverDb } from '@/lib/supabase-server';
@@ -31,7 +32,7 @@ export default async function AccountWallet({ searchParams }: { searchParams: Pr
 
   return <div className="content account-content">
     <Link href="/account">Back to account</Link>
-    <h1>CC Art Wallet</h1>
+    <h1>CC Art Wallet</h1><RedeemGiftCard/>
     {!view || summary.error ? <p role="alert">Wallet balances are temporarily unavailable.</p> : <>
       <section className={styles.card} aria-label="Store credit balance">
         <p>CC Art Works</p>
@@ -98,3 +99,4 @@ export default async function AccountWallet({ searchParams }: { searchParams: Pr
     <Link href="/wallet-terms">Wallet terms</Link>
   </div>;
 }
+

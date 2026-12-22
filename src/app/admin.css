@@ -82,3 +82,13 @@ html[data-admin-theme="dark"] .admin-role-tag.viewer{background:#2c383c;border-c
 html[data-admin-theme="dark"] .admin-settings-section-title h2{color:#edf0e9}
 html[data-admin-theme="dark"] .admin-settings-page .admin-sticky-save button{background:#e2bd80;color:#1e2c2e}
 @media(max-width:600px){.admin-settings-section{gap:16px;padding:16px!important}.admin-settings-section-title h2{font-size:21px}.admin-settings-toggle-grid,.admin-settings-link-pair{grid-template-columns:1fr}.admin-settings-page .admin-feature-heading .admin-readonly-tag{align-self:flex-start}.admin-settings-updated{justify-self:start}}
+
+@media (max-width: 900px) {
+  .admin-feature-page, .admin-analytics-grid { grid-template-columns: minmax(0, 1fr); }
+  .admin-feature-page > *, .admin-analytics-grid > * { min-width: 0; }
+  .admin-main .admin-table-scroll { position: relative; max-width: 100%; overflow-x: auto; }
+}
+
+@media (max-width: 520px) {
+  .admin-main .panel { overflow-wrap: anywhere; }
+}

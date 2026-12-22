@@ -1,0 +1,5 @@
+'use client';
+import {useState} from 'react';
+import {useRouter} from 'next/navigation';
+import {createBrowserClient} from '@supabase/ssr';
+export default function RedeemGiftCard(){const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);const router=useRouter();return <form className="panel" onSubmit={async event=>{event.preventDefault();setBusy(true);const code=String(new FormData(event.currentTarget).get('code')||'').trim();try{const db=createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);const {data,error}=await db.rpc('redeem_studio_gift_card',{p_code:code});setMessage(data&&!error?'Gift card redeemed to your wallet.':'Invalid, expired or already redeemed gift card.');if(data&&!error)router.refresh();}catch{setMessage('Unable to redeem gift card.');}finally{setBusy(false);}}}><h2>Redeem a digital gift card</h2><label className="field">Gift card code<input name="code" required autoComplete="off"/></label><button className="button primary" disabled={busy}>{busy?'Redeeming…':'Redeem gift card'}</button>{message&&<p role="status">{message}</p>}</form>}

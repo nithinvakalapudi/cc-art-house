@@ -38,7 +38,7 @@ export async function updateOrder(formData: FormData) {
   const changed = Object.entries(changes).some(([key, value]) =>
     (key === 'delivery_fee' ? Number(previous[key]) : previous[key]) !== value);
   const { data: updated, error } = await db.from('orders')
-    .update({ ...changes, dispatch_due: dispatchDue || null, fulfillment_note: fulfillmentNote || null, updated_at: new Date().toISOString() }).eq('id', id).select('id').maybeSingle();
+    .update({ ...changes, dispatch_due: dispatchDue || null, fulfillment_note: fulfillmentNote, updated_at: new Date().toISOString() }).eq('id', id).select('id').maybeSingle();
   if (error || !updated) throw new Error('Unable to update this order. Check that this account still has write access.');
   const email = changed ? await deliverAdminEmail({ order_id: id, event: `status:${status}:${paymentStatus}:${Date.now()}` }) : null;
   revalidatePath(`/admin/orders/${id}`);

@@ -14,7 +14,7 @@ function Queue({ title, items }: { title: string; items: { id: string; href: str
 export default async function NeedsAttentionPage() {
   const db = await requireAdminDb();
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format();
-  const [confirm, dispatch, cod, requests, reminders, quotes, emails, canWrite] = await Promise.all([
+  const [confirm, dispatch, cod, requests, reminders, quotes, renewals, previews, deadlines, emails, canWrite] = await Promise.all([
     db.from('orders').select('id').eq('status', 'pending_confirmation').order('created_at').limit(50),
     db.from('orders').select('id,dispatch_due').in('status', ['confirmed','preparing'])
       .lt('dispatch_due', today).is('first_dispatched_at', null).order('dispatch_due').limit(50),
@@ -25,6 +25,10 @@ export default async function NeedsAttentionPage() {
       .not('production_status','in','(cancelled,refunded,delivered)').order('follow_up_on').limit(50),
     db.from('custom_order_quotes').select('id,custom_order_id,expires_on').eq('status','sent')
       .order('expires_on', { nullsFirst: false }).limit(50),
+    db.from('custom_quote_renewals').select('quote_id,custom_order_quotes!inner(custom_order_id,status,expires_on)').eq('custom_order_quotes.status','sent').lt('custom_order_quotes.expires_on',today).order('requested_at').limit(50),
+    db.from('custom_order_previews').select('id,custom_order_id').eq('status','awaiting_approval').order('created_at').limit(50),
+    db.from('custom_orders').select('id,painting_type,delivery_date').not('delivery_date','is',null)
+      .not('production_status','in','(cancelled,refunded,delivered)').order('delivery_date').limit(20),
     db.from('admin_email_attempts').select('id,order_id,request_id,event,status,created_at')
       .order('created_at', { ascending: false }).limit(50),
     isAdmin(),
@@ -45,6 +49,19 @@ export default async function NeedsAttentionPage() {
       id: row.id, href: '/admin/custom-orders/' + row.custom_order_id,
       label: 'Quote #' + row.custom_order_id.slice(0,8).toUpperCase() +
         (row.expires_on ? (row.expires_on < today ? ' · Expired ' : ' · Expires ') + row.expires_on : ''),
+    })) ?? null} />
+    <Queue title="Customers requesting a new quote" items={renewals.data?.flatMap(row => {
+      const quote = Array.isArray(row.custom_order_quotes) ? row.custom_order_quotes[0] : row.custom_order_quotes;
+      return quote ? [{ id: row.quote_id, href: '/admin/custom-orders/' + quote.custom_order_id,
+        label: 'Request #' + quote.custom_order_id.slice(0,8).toUpperCase() }] : [];
+    }) ?? null} />
+    <Queue title="Previews awaiting approval" items={previews.data?.map(row => ({
+      id: row.id, href: '/admin/custom-orders/' + row.custom_order_id,
+      label: 'Request #' + row.custom_order_id.slice(0,8).toUpperCase(),
+    })) ?? null} />
+    <Queue title="Upcoming and overdue commission deadlines" items={deadlines.data?.map(row => ({
+      id: row.id, href: '/admin/custom-orders/' + row.id,
+      label: row.painting_type + ' · ' + (row.delivery_date < today ? 'Overdue ' : 'Due ') + row.delivery_date,
     })) ?? null} />
     <section className="panel">
       <h2>Customer email history</h2>

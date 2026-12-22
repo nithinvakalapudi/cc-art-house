@@ -2,18 +2,24 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  allowedDevOrigins: ["127.0.0.1"],
+  ...(process.env.WALLET_TEST_DIST_DIR ? { distDir: process.env.WALLET_TEST_DIST_DIR } : {}),
   experimental: {
     serverActions: { bodySizeLimit: '5mb' },
     agentUpgrade: "security",
   },
   async headers() {
+    const development = process.env.NODE_ENV === 'development';
+    const scripts = ["'self'", "'unsafe-inline'", 'https://checkout.razorpay.com'];
+    if (development) scripts.push("'unsafe-eval'");
+
     const contentSecurityPolicy = [
       "default-src 'self'",
       "base-uri 'self'",
       "object-src 'none'",
       "frame-ancestors 'none'",
       "form-action 'self'",
-      "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com",
+      "script-src " + scripts.join(" "),
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
@@ -51,3 +57,4 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+

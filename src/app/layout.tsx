@@ -1,10 +1,11 @@
+import {LanguageProvider,LanguagePicker,LocalText} from '@/components/language-provider';
+import NavigationFeedback from '@/components/navigation-feedback';
 import MobileMenu from '@/components/mobile-menu';
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, UserRound } from "lucide-react";
 import AuthLinks from "@/components/auth-links";
 import RecoveryRedirect from "@/components/recovery-redirect";
-import NavigationFeedback from "@/components/navigation-feedback";
 import StoreMotion from "@/components/store-motion";
 import SiteControls, { CookieSettingsButton } from "@/components/site-controls";
 import { CartCount, CartProvider } from "@/components/cart-store";
@@ -39,7 +40,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="en" data-brick-appearance="light" data-scroll-behavior="smooth">
       <body>
-        <CartProvider>
+        <LanguageProvider><CartProvider>
         <RecoveryRedirect />
         <NavigationFeedback />
         <StoreMotion />
@@ -56,13 +57,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             </div>
             <div className="craft-header-right">
               <nav className="craft-nav" aria-label="Main navigation">
-                <Link href="/">{settings.home_label}</Link>
-                <Link href="/shop">{settings.nav_shop_label}</Link>
-                {settingOn(settings.show_gallery)&&<Link href="/gallery">{settings.nav_gallery_label}</Link>}
-                {settingOn(settings.show_style_finder)&&<Link href="/style-finder">{settings.nav_style_label}</Link>}
-                <Link href="/custom-art">{settings.nav_custom_label}</Link>
-                {settingOn(settings.show_about)&&<Link href="/about">{settings.nav_about_label}</Link>}
-                {settingOn(settings.show_contact)&&<Link href="/contact">{settings.nav_contact_label}</Link>}
+                <Link href="/"><LocalText>{settings.home_label}</LocalText></Link>
+                <Link href="/shop"><LocalText>{settings.nav_shop_label}</LocalText></Link>
+                {settingOn(settings.show_gallery)&&<Link href="/gallery"><LocalText>{settings.nav_gallery_label}</LocalText></Link>}
+                {settingOn(settings.show_style_finder)&&<Link href="/style-finder"><LocalText>{settings.nav_style_label}</LocalText></Link>}
+                <Link href="/custom-art"><LocalText>{settings.nav_custom_label}</LocalText></Link>
+                {settingOn(settings.show_about)&&<Link href="/about"><LocalText>{settings.nav_about_label}</LocalText></Link>}
+                {settingOn(settings.show_contact)&&<Link href="/contact"><LocalText>{settings.nav_contact_label}</LocalText></Link>}
               </nav>
               <div className="craft-header-icons">
                 <SiteControls showContact={settingOn(settings.show_contact)} />
@@ -79,15 +80,17 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <footer className="footer craft-footer">
           <div className="footer-grid">
             <div><Link className="craft-footer-brand" href="/">{settings.site_name}<span>.</span></Link><p>{settings.site_tagline}</p></div>
-            <div><h3>{settings.footer_explore_title}</h3><Link href="/shop">{settings.nav_shop_label}</Link>{settingOn(settings.show_gallery)&&<Link href="/gallery">{settings.nav_gallery_label}</Link>}<Link href="/custom-art">{settings.nav_custom_label}</Link>{settingOn(settings.show_about)&&<Link href="/about">{settings.nav_about_label}</Link>}</div>
-            <div><h3>{settings.footer_help_title}</h3>{settingOn(settings.show_contact)&&<Link href="/contact">{settings.nav_contact_label}</Link>}<Link href="/cart">Your cart</Link>{customFooterLinks.map((item,index)=><Link key={`${item.href}-${index}`} href={item.href}>{item.label}</Link>)}</div>
+            <div><h3>{settings.footer_explore_title}</h3><Link href="/shop"><LocalText>{settings.nav_shop_label}</LocalText></Link>{settingOn(settings.show_gallery)&&<Link href="/gallery"><LocalText>{settings.nav_gallery_label}</LocalText></Link>}<Link href="/custom-art"><LocalText>{settings.nav_custom_label}</LocalText></Link>{settingOn(settings.show_about)&&<Link href="/about"><LocalText>{settings.nav_about_label}</LocalText></Link>}</div>
+            <div><h3>{settings.footer_help_title}</h3>{settingOn(settings.show_contact)&&<Link href="/contact"><LocalText>{settings.nav_contact_label}</LocalText></Link>}<Link href="/cart">Your cart</Link>{customFooterLinks.map((item,index)=><Link key={`${item.href}-${index}`} href={item.href}>{item.label}</Link>)}</div>
             <div><h3>{settings.footer_account_title}</h3><Link href="/wishlist">Your wishlist</Link><AuthLinks /><Link href="/account/orders">Orders</Link><Link href="/account/custom-orders">Custom requests</Link><Link href="/account/collection">My collection</Link><Link href="/account/preferences">Update preferences</Link></div>
           </div>
           <div className="footer-bottom">© {new Date().getFullYear()} {settings.site_name}. {settings.footer_copyright_line} <span>Site updated 1 November 2026</span></div>
-          <CookieSettingsButton />
+          <LanguagePicker/><CookieSettingsButton />
         </footer>
-        </CartProvider>
+        </CartProvider></LanguageProvider>
       </body>
     </html>
   );
 }
+
+

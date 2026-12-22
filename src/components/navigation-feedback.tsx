@@ -1,41 +1,60 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import StorefrontLoading from './storefront-loading';
 
-export default function NavigationFeedback() {
-  const pathname = usePathname();
-  return <NavigationIndicator key={pathname} />;
-}
+const messages: Record<string, string> = {
+  '/shop': 'Curating your collection…',
+  '/gallery': 'Preparing your gallery…',
+  '/wishlist': 'Gathering your favourites…',
+  '/custom-art': 'Bringing your vision to life…',
+  '/checkout': 'Preparing your order…',
+  '/cart/checkout': 'Preparing your order…',
+};
 
-function NavigationIndicator() {
-  const [destination, setDestination] = useState('');
-  const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+function PendingNavigation() {
+  const [message, setMessage] = useState('');
 
   useEffect(() => {
-    function onClick(event: MouseEvent) {
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null;
-      if (!(anchor instanceof HTMLAnchorElement) || anchor.hasAttribute('download') || anchor.target === '_blank') return;
-      const url = new URL(anchor.href, window.location.href);
-      if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return;
+    let delay: ReturnType<typeof setTimeout>;
+    let expiry: ReturnType<typeof setTimeout>;
 
-      const label = (anchor.getAttribute('aria-label') || anchor.textContent || 'page').trim().replace(/\s+/g, ' ');
-      setDestination(label.slice(0, 50));
-      if (timeout.current) clearTimeout(timeout.current);
-      timeout.current = setTimeout(() => setDestination(''), 15000);
+    function reset() {
+      clearTimeout(delay);
+      clearTimeout(expiry);
+      setMessage('');
     }
 
-    document.addEventListener('click', onClick);
+    function handleClick(event: MouseEvent) {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+      if (!(link instanceof HTMLAnchorElement) || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+      const url = new URL(link.href);
+      if (url.origin !== location.origin || url.pathname === location.pathname) return;
+
+      reset();
+      const artwork = /^\/(shop|product)\/[^/]+/.test(url.pathname);
+      const pendingMessage = artwork ? 'Unveiling the masterpiece…' : messages[url.pathname] || 'Loading CC Art Works…';
+      delay = setTimeout(() => setMessage(pendingMessage), 300);
+      expiry = setTimeout(reset, 15000);
+    }
+
+    document.addEventListener('click', handleClick);
+    window.addEventListener('popstate', reset);
     return () => {
-      document.removeEventListener('click', onClick);
-      if (timeout.current) clearTimeout(timeout.current);
+      clearTimeout(delay);
+      clearTimeout(expiry);
+      document.removeEventListener('click', handleClick);
+      window.removeEventListener('popstate', reset);
     };
   }, []);
 
-  if (!destination) return null;
-  return <div className="navigation-feedback" role="status" aria-live="polite">
-    <div className="navigation-feedback-bar" aria-hidden="true" />
-    <div className="navigation-feedback-message"><span className="loading-spinner" aria-hidden="true" />Opening {destination}…</div>
-  </div>;
+  return message ? <div className="pending-page-navigation">
+    <StorefrontLoading message={message} />
+  </div> : null;
+}
+
+export default function NavigationFeedback() {
+  return <PendingNavigation key={usePathname()} />;
 }

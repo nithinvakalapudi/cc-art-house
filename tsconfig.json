@@ -36,7 +36,11 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts",
     "build/types/**/*.ts",
-    "build/dev/types/**/*.ts"
+    "build/dev/types/**/*.ts",
+    ".next/wallet-test/types/**/*.ts",
+    ".next/wallet-test/dev/types/**/*.ts",
+    ".next/qa-regression/types/**/*.ts",
+    ".next/qa-regression/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

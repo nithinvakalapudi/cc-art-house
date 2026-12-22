@@ -43,6 +43,13 @@ export default async function StoreSettingsPage({ searchParams }: { searchParams
 
         <section className="panel admin-settings-section"><div className="admin-settings-section-title"><LayoutTemplate/><div><h2>Gallery experience</h2><p>Set the default pace and narration preference for the 3D gallery.</p></div></div><div className="admin-settings-toggle-grid"><Toggle name="gallery_curator_default" label="Curator narration on by default" checked={values.gallery_curator_default === 'true'}/></div><div className="form-grid"><Field name="gallery_auto_seconds" label="Seconds at each artwork" value={values.gallery_auto_seconds} type="number"/></div></section>
 
+        <section className="panel admin-settings-section">
+          <h2>Custom artwork</h2>
+          <div className="form-grid">
+            <Field name="custom_art_starting_price" label="Commission starting price (₹)" type="number" value={values.custom_art_starting_price} hint="Leave blank to show price on request." />
+            <Field name="custom_art_reply_estimate" label="Estimated time for a quote" value={values.custom_art_reply_estimate} hint="Enter a timeframe the studio can meet, such as Within 2 business days." />
+          </div>
+        </section>
         {canWrite && <div className="admin-sticky-save"><AdminSubmitButton>Save all store settings</AdminSubmitButton></div>}
       </fieldset>
     </form>

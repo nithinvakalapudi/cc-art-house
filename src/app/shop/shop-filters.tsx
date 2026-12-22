@@ -1,5 +1,6 @@
 'use client';
 
+import { budgets, occasions, recipients } from '@/lib/shopping-discovery';
 import { useTransition, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -8,7 +9,7 @@ import { Button, Field, Grid, Input, NativeSelect } from '@flowstack-ui/brick';
 import { customGiftTypes, findStorefrontCategory, paintingCategories } from '@/lib/custom-gift-types';
 
 export default function ShopFilters({ params }: {
-  params: { category?: string; q?: string; sort?: string; available?: string; budget?: string };
+  params: { category?: string; q?: string; sort?: string; available?: string; budget?: string; occasion?: string; recipient?: string };
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -23,7 +24,7 @@ export default function ShopFilters({ params }: {
       return;
     }
     const query = new URLSearchParams();
-    for (const key of ['category', 'q', 'sort', 'available', 'budget']) {
+    for (const key of ['category', 'q', 'sort', 'available', 'budget', 'occasion', 'recipient']) {
       const value = String(form.get(key) ?? '').trim();
       if (value) query.set(key, value);
     }
@@ -43,10 +44,13 @@ export default function ShopFilters({ params }: {
     </Grid.Root>
     <div className="shop-quick-filters">
       <label><input type="checkbox" name="available" value="1" onChange={event => event.currentTarget.form?.requestSubmit()} defaultChecked={params.available === '1'} /> Available</label>
-      <label><input type="checkbox" name="budget" value="1" onChange={event => event.currentTarget.form?.requestSubmit()} defaultChecked={params.budget === '1'} /> Under ₹3,000</label>
+      <label>Budget <select name="budget" defaultValue={params.budget === '1' ? '3000' : params.budget || ''} onChange={event => event.currentTarget.form?.requestSubmit()}><option value="">Any budget</option>{budgets.map(amount => <option key={amount} value={amount}>Under ₹{amount.toLocaleString('en-IN')}</option>)}</select></label><label>Occasion <select name="occasion" defaultValue={params.occasion || ''} onChange={event => event.currentTarget.form?.requestSubmit()}><option value="">All occasions</option>{occasions.map(item => <option key={item.slug} value={item.slug}>{item.label}</option>)}</select></label>
 
+      <label>Recipient <select name="recipient" defaultValue={params.recipient || ''} onChange={event=>event.currentTarget.form?.requestSubmit()}><option value="">Anyone</option>{recipients.map(item=><option key={item.slug} value={item.slug}>{item.label}</option>)}</select></label>
     </div>
     {Object.values(params).some(Boolean) && <Link className="text-link" href="/shop">Clear filters</Link>}
     <p className="shop-filter-help" aria-live="polite">{pending ? 'Updating your results…' : 'Browse artwork and gift designs, or choose Custom paintings to request a commission.'}</p>
   </form>;
 }
+
+

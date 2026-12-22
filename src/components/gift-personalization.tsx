@@ -21,6 +21,7 @@ export default function GiftPersonalization({ item, sizes, prices = [], original
   const editing = editKey ? items.find(row => row.id === item.id && row.personalization && cartLineKey(row).split("/").at(-1) === editKey) : undefined;
   const router = useRouter();
   const saving = useRef(false);
+  const frameDialog = useRef<HTMLDialogElement>(null);
   const [selectedSize, setSelectedSize] = useState(initialSize && sizes.includes(initialSize) ? initialSize : sizes[0] ?? '');
   const index = sizes.indexOf(selectedSize);
   const selectedPrice = Number(prices[index] ?? item.price);
@@ -46,8 +47,8 @@ export default function GiftPersonalization({ item, sizes, prices = [], original
     const photo = new FormData(event.currentTarget).get('photo');
     const hasNewPhoto = photo instanceof File && photo.size > 0;
     const extension = hasNewPhoto ? extensions[photo.type] : undefined;
-    if (!sizes.includes(selectedSize) || (hasNewPhoto ? !extension || photo.size > 5_000_000 : !editing?.personalization)) {
-      setError('Select an available size and choose one JPG, PNG, or WebP photo up to 5 MB.');
+    if (!sizes.includes(selectedSize) || (hasNewPhoto ? !extension || photo.size > 25_000_000 : !editing?.personalization)) {
+      setError('Select an available size and choose one JPG, PNG, or WebP photo up to 25 MB.');
       return;
     }
 
@@ -65,13 +66,13 @@ export default function GiftPersonalization({ item, sizes, prices = [], original
       if (hasNewPhoto) {
         const bitmap = await createImageBitmap(photo);
         const canvas = document.createElement('canvas');
-        canvas.width = 800; canvas.height = 640;
-        const scale = Math.max(800 / bitmap.width, 640 / bitmap.height) * zoom;
+        canvas.width = 1200; canvas.height = 960;
+        const scale = Math.max(canvas.width / bitmap.width, canvas.height / bitmap.height) * zoom;
         const width = bitmap.width * scale;
         const height = bitmap.height * scale;
         const context = canvas.getContext('2d');
         if (!context) { bitmap.close(); throw new Error('Photo editing unavailable'); }
-        context.drawImage(bitmap, (800 - width) * horizontal / 100, (640 - height) * vertical / 100, width, height);
+        context.drawImage(bitmap, (canvas.width - width) * horizontal / 100, (canvas.height - height) * vertical / 100, width, height);
         bitmap.close();
         const crop = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
         if (!crop) throw new Error('Could not prepare the photo');
@@ -118,25 +119,26 @@ export default function GiftPersonalization({ item, sizes, prices = [], original
           aria-label="Photo for your gift" onChange={event => {
             const file = event.target.files?.[0];
             setPhoto(file);
-            setPreview(file && extensions[file.type] && file.size <= 5_000_000 ? URL.createObjectURL(file) : '');
+            setPreview(file && extensions[file.type] && file.size <= 25_000_000 ? URL.createObjectURL(file) : '');
           }} />
         {preview ? <Image src={preview} alt="Selected photo preview" width={48} height={48} unoptimized /> : <ImagePlus size={24} aria-hidden="true" />}
         <span><strong>{photo?.name || (editing ? 'Replace photo (optional)' : 'Choose your photo')}</strong>
-          <small>{photo ? 'Tap to replace photo' : 'JPG, PNG or WebP · up to 5 MB'}</small></span>
+          <small>{photo ? 'Tap to replace photo' : 'JPG, PNG or WebP · up to 25 MB'}</small></span>
       </label>
-      {preview && <fieldset className="gift-frame-controls">
+      {preview && <><button type="button" className="button outline" onClick={() => frameDialog.current?.showModal()}>Open full-screen photo adjustment</button><dialog ref={frameDialog} className="gift-frame-dialog" aria-label="Adjust gift photo"><button type="button" className="button outline" onClick={() => frameDialog.current?.close()}>Done</button><fieldset className="gift-frame-controls">
         <legend>Adjust the photo inside the frame</legend>
         <div className="gift-frame-preview"><Image src={preview} alt="Photo inside an illustrative frame" width={800} height={640} unoptimized style={{objectPosition: `${horizontal}% ${vertical}%`, transformOrigin: `${horizontal}% ${vertical}%`, transform: `scale(${zoom})`}} /></div>
         <small>Illustrative opening. The studio will share a proof of the finished design.</small>
         <label className="field">Zoom<input type="range" min="1" max="3" step="0.05" value={zoom} onChange={event => setZoom(Number(event.target.value))} /></label>
         <label className="field">Horizontal position<input type="range" min="0" max="100" value={horizontal} onChange={event => setHorizontal(Number(event.target.value))} /></label>
         <label className="field">Vertical position<input type="range" min="0" max="100" value={vertical} onChange={event => setVertical(Number(event.target.value))} /></label>
-      </fieldset>}
+      </fieldset></dialog><div className="gift-frame-preview"><Image src={preview} alt="Selected crop" width={800} height={640} unoptimized style={{objectPosition: `${horizontal}% ${vertical}%`, transformOrigin: `${horizontal}% ${vertical}%`, transform: `scale(${zoom})`}} /></div></>}
       {error && <p role="alert">{error}</p>}
       <button className="button primary" type="submit" disabled={busy}><ShoppingBag size={18} aria-hidden="true" /> {busy ? 'Uploading photo…' : editKey ? 'Save personalization' : 'Add personalized gift to cart'}</button>
       </> : <a className="button primary" href={'/account?' + new URLSearchParams({
         returnTo: 'gift', design: item.slug, size: selectedSize,
       })}>Sign in to add your photo</a>}
+      <div className="gift-mobile-purchase"><strong>{money(selectedPrice)}</strong><a href="#gift-personalization" className="button primary">{editKey ? 'Edit gift' : 'Personalize and add'}</a></div>
       <div className="gift-product-actions">
         <WishlistButton id={item.id} />
         <button type="button" className="button outline" onClick={async () => {

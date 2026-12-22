@@ -1,3 +1,4 @@
+import { RecordViewed, RecentlyViewed } from '@/components/shopping-return';
 import GiftDeliveryEstimate from '@/components/gift-delivery-estimate';
 import { currentUser, serverDb } from '@/lib/supabase-server';
 import { Gift, Hand, ImagePlus, PackageCheck } from 'lucide-react';
@@ -91,7 +92,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           <li><PackageCheck aria-hidden="true"/>Carefully packed</li>
           <li><Gift aria-hidden="true"/>Made for gifting</li>
         </ul>;
-  if (gift) return <div className="gift-product">
+  if (gift) return <div className="gift-product"><RecordViewed slug={painting.slug} title={painting.title}/>
     <nav className="artwork-breadcrumb" aria-label="Breadcrumb">
       <Link href="/shop">Shop</Link><span aria-hidden="true">/</span>
       <Link href={`/shop?category=${gift.slug}`}>{gift.label}</Link>
@@ -130,10 +131,10 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       <div id="artwork-reviews"><Suspense fallback={null}><ProductReviews productId={painting.id}/></Suspense></div>
     </section>
     <div className="gift-benefits-mobile content">{benefits}</div>
-    <Suspense fallback={null}><RelatedPaintings id={painting.id} categoryId={painting.category_id}/></Suspense>
+    <RecentlyViewed/><Suspense fallback={null}><RelatedPaintings id={painting.id} categoryId={painting.category_id}/></Suspense>
   </div>;
   return <>
-    <div className="artwork-breadcrumb"><Link href="/shop">Paintings</Link><span aria-hidden="true">/</span><span>{painting.title}</span></div>
+    <RecordViewed slug={painting.slug} title={painting.title}/><div className="artwork-breadcrumb"><Link href="/shop">Paintings</Link><span aria-hidden="true">/</span><span>{painting.title}</span></div>
     <div className="artwork-detail">
       <ArtworkGallery images={images} title={painting.title} />
       <div className="artwork-detail-copy">
@@ -153,7 +154,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     </div>
     <div className="content"><ArtworkPreview image={painting.image_url} title={painting.title} dimensions={painting.dimensions}/>{painting.reference_image_url&&painting.completed_image_url&&<section className="before-after panel"><p className="craft-eyebrow">FROM MEMORY TO ART</p><h2>Reference and finished painting</h2><div><figure><Image width={800} height={800} src={painting.reference_image_url} alt="Customer reference supplied with permission"/><figcaption>Reference</figcaption></figure><figure><Image width={800} height={800} src={painting.completed_image_url} alt={`Completed ${painting.title}`}/><figcaption>Finished artwork</figcaption></figure></div></section>}</div>
     <div id="artwork-reviews"><Suspense fallback={null}><ProductReviews productId={painting.id}/></Suspense></div>
-    <Suspense fallback={null}><RelatedPaintings id={painting.id} categoryId={painting.category_id}/></Suspense>
+    <RecentlyViewed/><Suspense fallback={null}><RelatedPaintings id={painting.id} categoryId={painting.category_id}/></Suspense>
     <div className="artwork-detail-bottom"><h2>Looking for something personal?</h2><p>Tell us what you imagine and we’ll help plan a custom piece.</p><Link href="/custom-art">Explore custom artwork <ArrowRight size={17}/></Link></div>
   </>;
 }
+

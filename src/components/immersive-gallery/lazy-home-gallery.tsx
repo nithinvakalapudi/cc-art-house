@@ -1,5 +1,7 @@
 'use client';
 
+import { LoadingEmblem } from '@/components/storefront-loading';
+
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { useState } from 'react';
@@ -23,6 +25,6 @@ function GalleryPoster({ onStart, busy = false }: { onStart?: () => void; busy?:
   return <div className="home-gallery-poster">
     <Image src="/artist-gallery/traditional-portrait-optimized.webp" alt="Preview of the interactive private art gallery" fill sizes="100vw" loading="lazy" />
     <div className="home-gallery-poster-shade" />
-    <div className="home-gallery-poster-copy"><span>IMMERSIVE PRIVATE GALLERY</span><h2>Step inside the<br/>collection.</h2><p>{busy ? 'Preparing the gallery…' : 'Explore the collection in 3D.'}</p>{onStart&&<button type="button" onClick={onStart}><Play size={17} fill="currentColor"/> Start 3D tour</button>}</div>
+    <div className="home-gallery-poster-copy"><span>IMMERSIVE PRIVATE GALLERY</span><h2>Step inside the<br/>collection.</h2>{busy && <LoadingEmblem />}<p role={busy ? 'status' : undefined}>{busy ? 'Preparing your gallery…' : 'Explore the collection in 3D.'}</p>{onStart&&<button type="button" onClick={onStart}><Play size={17} fill="currentColor"/> Start 3D tour</button>}</div>
   </div>;
 }

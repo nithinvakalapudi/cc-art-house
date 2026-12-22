@@ -41,6 +41,7 @@ export default function CheckoutForm({ identity, wallet }: { identity: { name: s
   const lastAutofill = useRef<{ city: string; state: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const [addressStatus, setAddressStatus] = useState('');
   const [error, setError] = useState('');
 
   const [orderId, setOrderId] = useState('');
@@ -194,6 +195,7 @@ export default function CheckoutForm({ identity, wallet }: { identity: { name: s
         <label className="field full">Address line 2 (optional)<input autoComplete="address-line2" name="address_line2" maxLength={180} placeholder="Area, landmark, apartment"/></label>
 
         <label className="field">PIN / postal code<input autoComplete="postal-code" name="postal_code" inputMode="numeric" minLength={4} maxLength={12} required onChange={async event => {
+          setAddressStatus('');
           const version = ++quoteVersion.current;
           setDeliveryQuote(null);
           const input = event.currentTarget;
@@ -220,6 +222,7 @@ export default function CheckoutForm({ identity, wallet }: { identity: { name: s
             lastAutofill.current = null;
           }
           if (!/^[1-9][0-9]{5}$/.test(pin)) return;
+          setAddressStatus('Finding your city and state…');
           const previousCity = city.value, previousState = state.value;
           try {
             const response = await fetch('/api/postal-lookup?pin=' + pin, { signal: AbortSignal.timeout(5500) });
@@ -230,11 +233,13 @@ export default function CheckoutForm({ identity, wallet }: { identity: { name: s
             if (city.value === previousCity) city.value = address.city;
             if (state.value === previousState) state.value = address.state;
             lastAutofill.current = address;
+            setAddressStatus("Location found. Check your city and state.");
           } catch {
-            if (version === quoteVersion.current) recordCheckoutDiagnostic('delivery_lookup_failed');
+            if (version === quoteVersion.current) { recordCheckoutDiagnostic('delivery_lookup_failed'); setAddressStatus('Enter your city and state manually.'); }
             // Keep the editable address fields available if lookup fails.
           }
         }}/></label>
+        {addressStatus && <p role="status" className="full">{addressStatus}</p>}
         <label className="field">City<input autoComplete="address-level2" name="city" minLength={2} maxLength={100} required/></label>
 
         <label className="field">State<input autoComplete="address-level1" name="state" minLength={2} maxLength={100} required/></label>

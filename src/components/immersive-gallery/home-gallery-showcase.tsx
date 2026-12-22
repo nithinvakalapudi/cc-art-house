@@ -1,4 +1,6 @@
 'use client';
+
+import { LoadingEmblem } from '@/components/storefront-loading';
 import { Component, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Canvas } from '@react-three/fiber';
@@ -101,7 +103,7 @@ export default function HomeGalleryShowcase({products}:{products:Product[]}){
       {!ready&&!fallback&&<div className="home-immersive-loading" role="status">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {active && <img src={active.image} alt="" />}
-        <p>Loading the 3D gallery…</p>
+        <LoadingEmblem/><p>Preparing your gallery…</p>
       </div>}
       {fallback && active && <Link className="museum-art-preview" href={detailsHref}>
         {/* eslint-disable-next-line @next/next/no-img-element */}

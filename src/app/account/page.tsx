@@ -2,6 +2,8 @@
 
 import { customRequestHref } from '@/lib/custom-gift-types';
 import Link from 'next/link';
+import ReferralRewards from '@/components/referral-rewards';
+import CartReminderSettings from '@/components/cart-reminder-settings';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createBrowserClient } from '@supabase/ssr';
@@ -192,7 +194,7 @@ export default function Account() {
     <div className="content account-content">
       {checking ? <div className="panel account-panel account-checking" role="status"><span className="loading-spinner" aria-hidden="true"/>Checking your account…</div> : signedInAs ? <div className="panel account-panel">
         <p className="account-kicker">SIGNED IN AS</p><h2>{signedInAs.includes('@') ? <>{signedInAs.slice(0, signedInAs.indexOf('@'))}@<wbr />{signedInAs.slice(signedInAs.indexOf('@') + 1)}</> : signedInAs}</h2><p>View your purchases and follow your custom artwork.</p>
-        <div className="account-actions"><Link className="button primary" href="/account/orders">My orders</Link><Link className="button outline" href="/account/wallet">CC Art Wallet</Link><Link className="button outline" href="/account/custom-orders">Custom requests</Link><Link className="button outline" href="/account/collection">My art collection</Link><Link className="button outline" href="/account/preferences">Update preferences</Link>{admin && <Link className="button outline" href="/admin">Admin dashboard</Link>}</div>
+        <ReferralRewards/><CartReminderSettings/><div className="account-actions"><Link className="button primary" href="/account/orders">My orders</Link><Link className="button outline" href="/account/wallet">CC Art Wallet</Link><Link className="button outline" href="/account/custom-orders">Custom requests</Link><Link className="button outline" href="/account/collection">My art collection</Link><Link className="button outline" href="/account/preferences">Update preferences</Link>{admin && <Link className="button outline" href="/admin">Admin dashboard</Link>}</div>
         <button className="account-signout" type="button" onClick={signOut} disabled={busy}>{busy ? 'Signing out…' : 'Sign out'}</button>
       </div> : <div className="panel account-panel">
         <div className="account-methods"><button type="button" className={mode === 'email' ? 'selected' : ''} disabled={busy} aria-pressed={mode === 'email'} onClick={() => changeMode('email')}>Email code</button><button type="button" className={mode === 'phone' ? 'selected' : ''} disabled={busy} aria-pressed={mode === 'phone'} onClick={() => changeMode('phone')}>Mobile code</button></div>
@@ -217,3 +219,4 @@ export default function Account() {
     </div>
   </>;
 }
+

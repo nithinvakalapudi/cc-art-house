@@ -237,3 +237,18 @@ html[data-theme=dark] .home-promotion-banner{background:#172b30;border-color:#40
   max-height: 78dvh;
   object-fit: contain;
 }
+
+.commission-examples { padding-bottom: 0; }
+.commission-example-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.commission-example-grid figure { margin-inline: 0; padding: 14px; }
+.commission-example-grid img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
+.commission-example-grid figcaption { padding-top: 12px; }
+.custom-brief-form summary { cursor: pointer; padding-block: 12px; }
+#request { scroll-margin-top: 120px; }
+@media (max-width: 600px) {
+  .commission-example-grid, .custom-brief-form .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .custom-brief-form :is(input, select, textarea) { min-width: 0; max-width: 100%; font-size: 16px; }
+}
+
+.commission-quote-terms { white-space: pre-wrap; overflow-wrap: anywhere; }
+.custom-account-card { scroll-margin-top: 120px; }

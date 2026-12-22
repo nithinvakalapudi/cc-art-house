@@ -8,8 +8,8 @@ const proofLabels: Record<string, string> = {
   changes_requested: 'Changes requested.',
 };
 
-export default async function GiftFulfillment({ itemId, orderId, admin = false, canEdit = false, closed = false }: {
-  itemId: string; orderId: string; admin?: boolean; canEdit?: boolean; closed?: boolean;
+export default async function GiftFulfillment({ itemId, orderId, admin = false, canEdit = false, closed = false, status }: {
+  itemId: string; orderId: string; admin?: boolean; canEdit?: boolean; closed?: boolean; status?: string;
 }) {
   const db = await serverDb();
   if (!db) return null;
@@ -23,6 +23,15 @@ export default async function GiftFulfillment({ itemId, orderId, admin = false, 
   return <div className="panel gift-fulfillment">
     <h3>{admin ? 'Gift fulfillment checklist' : 'Personalized gift progress'}</h3>
     <p>{proofLabels[state]}</p>
+    {!admin && status !== 'cancelled' && <ol className="gift-progress-timeline">
+      {[
+        ['Proof approval', state === 'approved'],
+        ['Preparation', state === 'approved' && !!entry?.photo_checked && !!entry?.size_checked],
+        ['Packing', !!entry?.packed],
+        ['Shipped', ['shipped','delivered'].includes(status ?? '')],
+        ['Delivered', status === 'delivered'],
+      ].map(([label, complete]) => <li key={String(label)} data-complete={complete}><span aria-hidden="true">{complete ? '✓' : '○'}</span>{label}</li>)}
+    </ol>}
     {entry?.customer_note && <p>Customer note: {entry.customer_note}</p>}
     {proof && <a href={proof} target="_blank" rel="noreferrer">Open design proof</a>}
     {entry?.dispatch_due && <p>Target dispatch: {entry.dispatch_due}</p>}
