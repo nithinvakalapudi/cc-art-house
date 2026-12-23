@@ -44,7 +44,7 @@ export async function sendOrderEmail(orderId: string, event: string) {
 
   try {
     const { data: order, error } = await db.from('orders')
-      .select('id,user_id,customer_name,customer_email,phone,address_line1,address_line2,city,state,postal_code,country,delivery_method,delivery_fee,delivery_priced,total,status,payment_status,payment_method,packaging_status,tracking_carrier,tracking_number,tracking_url,gift_wrap,gift_message,cancellation_reason,order_items(product_title,quantity,unit_price)')
+      .select('id,user_id,customer_name,customer_email,phone,address_line1,address_line2,city,state,postal_code,country,delivery_method,delivery_fee,delivery_priced,total,wallet_applied_paise,loyalty_applied_points,status,payment_status,payment_method,packaging_status,tracking_carrier,tracking_number,tracking_url,gift_wrap,gift_message,cancellation_reason,order_items(product_title,quantity,unit_price)')
       .eq('id', orderId)
       .single();
     if (error || !order) throw new Error('Order unavailable');
@@ -57,6 +57,18 @@ export async function sendOrderEmail(orderId: string, event: string) {
     const items = order.order_items.map((item) => `${item.product_title} × ${item.quantity} — ₹${Number(item.unit_price).toLocaleString('en-IN')}`).join('\n');
 
 
+    const walletCredit = Number(order.wallet_applied_paise || 0) / 100;
+    const pointsCredit = Number(order.loyalty_applied_points || 0) / 10;
+    const total = Number(order.total);
+    const payable = Math.max(0, total - walletCredit - pointsCredit);
+    const formatAmount = (amount: number) => `₹${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+    const payableLabel = isCustomerCancellation || order.status === 'cancelled' ? 'Original payable amount' : order.payment_status === 'paid' ? 'Amount paid' : order.payment_method === 'cash_on_delivery' ? 'Amount payable on delivery' : 'Amount payable';
+    const paymentBreakdown = [
+      `Order total: ${formatAmount(total)}`,
+      ...(walletCredit ? [`Wallet credit: −${formatAmount(walletCredit)}`] : []),
+      ...(pointsCredit ? [`Loyalty points: −${formatAmount(pointsCredit)}`] : []),
+      ...(walletCredit || pointsCredit ? [`${payableLabel}: ${formatAmount(payable)}`] : []),
+    ].join('\n');
     const subject = event === 'placed'
       ? `We received your art order #${orderCode}`
       : event === 'payment:paid'
@@ -67,14 +79,14 @@ export async function sendOrderEmail(orderId: string, event: string) {
     const customerText = isCustomerCancellation
       ? `Hello ${order.customer_name},\n\nYour order #${orderCode} has been cancelled as requested. The studio has been notified.${order.payment_status === 'paid' ? '\n\nThe studio will review your payment and contact you about the refund.' : ''}\n\nItems:\n${items}`
       : event === 'placed'
-        ? `Hello ${order.customer_name},\n\nWe received your order.\n\n${items}\n\nStatus: ${order.status.replaceAll('_', ' ')}\nDelivery: ${address}\n${order.delivery_priced ? `Delivery charge: ₹${Number(order.delivery_fee).toLocaleString('en-IN')}` : 'Delivery charge: to be confirmed by the studio'}\nOrder total: ₹${Number(order.total).toLocaleString('en-IN')}\n\nThe studio will contact you before dispatch.`
+        ? `Hello ${order.customer_name},\n\nWe received your order.\n\n${items}\n\nStatus: ${order.status.replaceAll('_', ' ')}\nDelivery: ${address}\n${order.delivery_priced ? `Delivery charge: ₹${Number(order.delivery_fee).toLocaleString('en-IN')}` : 'Delivery charge: to be confirmed by the studio'}\n${paymentBreakdown}\n\nThe studio will contact you before dispatch.`
         : event === 'payment:paid'
-          ? `Hello ${order.customer_name},\n\nYour payment for order #${orderCode} has been confirmed.\nOrder total: ₹${Number(order.total).toLocaleString('en-IN')}\n\nThe studio will prepare your artwork and keep you updated.`
+          ? `Hello ${order.customer_name},\n\nYour payment for order #${orderCode} has been confirmed.\n${paymentBreakdown}\n\nThe studio will prepare your artwork and keep you updated.`
           : `Hello ${order.customer_name},\n\nOrder #${orderCode}
 Status: ${order.status.replaceAll('_', ' ')}
 Payment: ${order.payment_status.replaceAll('_', ' ')} (${order.payment_method?.replaceAll('_', ' ') || 'to be arranged'})
 Packaging: ${order.packaging_status?.replaceAll('_', ' ') || 'awaiting artwork'}
-Delivery charge: ${order.delivery_priced ? '₹' + Number(order.delivery_fee).toLocaleString('en-IN') : 'to be confirmed'}${[order.tracking_carrier, order.tracking_number, order.tracking_url].filter(Boolean).map(value => '\n' + value).join('')}\n\nView your order in Your account on CC Art Works.`;
+Delivery charge: ${order.delivery_priced ? '₹' + Number(order.delivery_fee).toLocaleString('en-IN') : 'to be confirmed'}\n${paymentBreakdown}${[order.tracking_carrier, order.tracking_number, order.tracking_url].filter(Boolean).map(value => '\n' + value).join('')}\n\nView your order in Your account on CC Art Works.`;
 
     let sent = false;
     if (isCustomerCancellation) {
@@ -83,7 +95,7 @@ Delivery charge: ${order.delivery_priced ? '₹' + Number(order.delivery_fee).to
         from,
         to: admin,
         subject: `Customer cancelled order #${orderCode}`,
-        text: `A customer cancelled their order on CC Art Works.\n\nOrder: #${orderCode}\nCustomer: ${order.customer_name}\nEmail: ${order.customer_email || 'No email provided'}\nPhone: ${order.phone}\nDelivery: ${address}\nPayment status: ${order.payment_status}\nOrder total: ₹${Number(order.total).toLocaleString('en-IN')}\nReason: ${order.cancellation_reason || 'No reason provided'}\n\nItems:\n${items}\n\nReview this order in the admin portal.${order.payment_status === 'paid' ? '\nPayment was marked paid; review and arrange a refund if appropriate.' : ''}`,
+        text: `A customer cancelled their order on CC Art Works.\n\nOrder: #${orderCode}\nCustomer: ${order.customer_name}\nEmail: ${order.customer_email || 'No email provided'}\nPhone: ${order.phone}\nDelivery: ${address}\nPayment status: ${order.payment_status}\n${paymentBreakdown}\nReason: ${order.cancellation_reason || 'No reason provided'}\n\nItems:\n${items}\n\nReview this order in the admin portal.${order.payment_status === 'paid' ? '\nPayment was marked paid; review and arrange a refund if appropriate.' : ''}`,
       });
       sent = true;
       if (order.customer_email) {

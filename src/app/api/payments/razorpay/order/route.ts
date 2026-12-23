@@ -1,3 +1,4 @@
+import {readBoundedJson} from '@/lib/request-body';
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import Razorpay from 'razorpay';
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
   const { data: { user } } = await db.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Please sign in to pay.' }, { status: 401 });
   let raw: unknown;
-  try { raw = await request.json(); } catch { return NextResponse.json({ error: 'Invalid payment request.' }, { status: 400 }); }
+  try { raw = await readBoundedJson(request,8192); } catch { return NextResponse.json({ error: 'Invalid payment request.' }, { status: 400 }); }
   const parsed = schema.safeParse(raw);
   if (!parsed.success) return NextResponse.json({ error: 'Invalid order.' }, { status: 400 });
   const orderId = parsed.data.orderId;

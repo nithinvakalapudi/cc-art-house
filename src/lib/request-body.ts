@@ -30,3 +30,8 @@ export async function readBoundedBody(request: Request, maximumBytes: number): P
   }
   return body;
 }
+export async function readBoundedJson(request: Request, maximumBytes: number): Promise<unknown> {
+  const body = await readBoundedBody(request, maximumBytes);
+  if (!body) throw new RangeError('Request body too large');
+  return JSON.parse(new TextDecoder().decode(body));
+}

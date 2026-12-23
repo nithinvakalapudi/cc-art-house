@@ -1,3 +1,4 @@
+import { hasSupportedImageSignature } from '@/lib/image-signature';
 import { NextRequest, NextResponse } from 'next/server';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
@@ -51,6 +52,8 @@ export async function POST(request: NextRequest) {
   if (files.length > 3 || files.some(file => file.size > 5_000_000 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) {
     return NextResponse.json({ error: 'Use up to three JPG, PNG, or WebP images of 5 MB each.' }, { status: 400 });
   }
+
+  if (!(await Promise.all(files.map(hasSupportedImageSignature))).every(Boolean)) return NextResponse.json({ error: 'One of the files is not a valid supported image.' }, { status: 400 });
 
   const requestId = form.get('request_id');
   let order: { id: string };

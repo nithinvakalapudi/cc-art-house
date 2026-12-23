@@ -1,5 +1,6 @@
 'use client';
 
+import { hasSupportedImageSignature } from '@/lib/image-signature';
 import { createBrowserClient } from '@supabase/ssr';
 import { useState, type ChangeEvent } from 'react';
 
@@ -26,7 +27,7 @@ export default function AdminCatalogueImage({ name, label, initialUrl = '' }: {
     picker.value = '';
     const extension = extensions[file.type];
     setFailed(true);
-    if (!extension || !file.size || file.size > 5_000_000) {
+    if (!extension || !file.size || file.size > 5_000_000 || !await hasSupportedImageSignature(file)) {
       setMessage('Choose a JPG, PNG, or WebP image up to 5 MB.');
       return;
     }

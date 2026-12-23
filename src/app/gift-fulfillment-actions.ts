@@ -1,5 +1,6 @@
 'use server';
 
+import { hasSupportedImageSignature } from '@/lib/image-signature';
 import { revalidatePath } from 'next/cache';
 import { isAdmin, serverDb } from '@/lib/supabase-server';
 
@@ -21,7 +22,7 @@ export async function saveGiftFulfillment(orderId: string, itemId: string, form:
 
   if (photo instanceof File && photo.size) {
     const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[photo.type];
-    if (!ext || photo.size > 4_000_000) throw new Error('Use a JPG, PNG, or WebP proof up to 4 MB.');
+    if (!ext || photo.size > 4_000_000 || !await hasSupportedImageSignature(photo)) throw new Error('Use a JPG, PNG, or WebP proof up to 4 MB.');
     const path = itemId + '/' + crypto.randomUUID() + '.' + ext;
     const { error } = await db.storage.from('gift-proofs').upload(path, photo, { contentType: photo.type });
     if (error) throw new Error('Could not upload the proof.');
