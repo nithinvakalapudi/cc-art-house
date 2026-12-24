@@ -1,9 +1,10 @@
 import { WelcomeWallet, ShoppingDiscovery } from '@/components/shopping-discovery';
 import { RecentlyViewed, CartReminder } from '@/components/shopping-return';
+import { CustomArtworkBanner, GiftBanner, HomeCategories } from "@/components/home-boutique";
 import { storefrontCategories } from '@/lib/custom-gift-types';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, PackageCheck, Palette, Wallet } from 'lucide-react';
+import { ArrowRight, PackageCheck, Palette, Gift, Brush } from 'lucide-react';
 import { getActivePromotions, getCatalogue, publicDb, withPublicDataTimeout } from '@/lib/data';
 import ProductCard from '@/components/product-card';
 import CopyButton from '@/components/copy-button';
@@ -42,40 +43,42 @@ export default async function Home() {
   const featured = [...products].sort((a, b) => Number(b.featured) - Number(a.featured) || Number(b.available) - Number(a.available)).slice(0, 6);
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }} />
-    <section className="craft-hero">
+    <section className={settings.hero_image_url === "/artist-gallery/traditional-portrait-optimized.webp" ? "craft-hero craft-hero-framed" : "craft-hero"}>
       <div className="craft-hero-copy">
-        <span className="craft-eyebrow">{settings.hero_eyebrow}</span>
-        <h1>{settings.hero_title}<br /><em>{settings.hero_accent}</em></h1>
-        <p>{settings.hero_description}</p>
-        <div className="craft-actions"><Link className="craft-button" href="/shop">Shop now <ArrowRight size={18}/></Link><Link className="craft-text-link" href="/custom-art">Create something custom <ArrowRight size={17}/></Link></div>
+        <span className="craft-eyebrow">{settings.hero_eyebrow === "THE ART OF MAKING IT PERSONAL" ? "THE BEAUTY OF HANDMADE" : settings.hero_eyebrow}</span>
+        <h1>{settings.hero_title === "Art that feels" ? "Art that tells" : settings.hero_title}<br /><em>{settings.hero_accent === "like you." ? "your story." : settings.hero_accent}</em></h1>
+        <p>{settings.hero_description === "Handmade paintings for the corners you love, the people you cherish, and the stories worth keeping." ? "Handmade with love. Inspired by your memories. Created exclusively for you." : settings.hero_description}</p>
+        <div className="craft-actions"><Link className="craft-button" href="/shop">Explore collection <ArrowRight size={18}/></Link><Link className="craft-outline-button" href="/custom-art">Create custom artwork <ArrowRight size={17}/></Link></div>
       </div>
       <div className="craft-hero-image"><Image src={settings.hero_image_url} alt="Featured handmade artwork" fill priority sizes="(max-width: 800px) 100vw, 48vw" quality={85} /></div>
     </section>
 
     <section className="craft-promise" aria-label="Buying from the studio">
       <div className="craft-section-inner craft-promise-grid">
-        <div><Palette size={22} aria-hidden="true"/><h3>Handmade artwork</h3></div>
-        <div><Wallet size={22} aria-hidden="true"/><h3>Pay on delivery</h3></div>
-        <div><PackageCheck size={22} aria-hidden="true"/><h3>Carefully packed</h3></div>
+        <div><Brush size={28} aria-hidden="true"/><span><h3>100% handmade</h3><small>Original artwork</small></span></div>
+        <div><Palette size={28} aria-hidden="true"/><span><h3>Custom creations</h3><small>Bring your ideas to life</small></span></div><div><Gift size={28} aria-hidden="true"/><span><h3>Perfect for gifting</h3><small>Personalized and meaningful</small></span></div>
+        <div><PackageCheck size={28} aria-hidden="true"/><span><h3>Careful delivery</h3><small>Pay on delivery</small></span></div>
       </div>
     </section>
 
+    <HomeCategories products={products} categories={categories} />
+    <CustomArtworkBanner />
+
     {promotions.length > 0 && <section className="home-promotion-banner" aria-label="Current studio offers"><div className="home-promotion-inner"><span className="craft-eyebrow">A LITTLE SOMETHING FROM THE STUDIO</span>{promotions.map(promotion=><article className="home-promotion-card" key={promotion.code}><div><h2>{promotion.title}</h2><p><strong>{promotion.discount_type==='percentage'?`${Number(promotion.discount_value)}% off`:`₹${Number(promotion.discount_value).toLocaleString('en-IN')} off`}</strong> your order when you enter <b>{promotion.code}</b> at checkout.</p>{promotion.ends_at&&<small>Offer ends {new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeZone:'Asia/Kolkata'}).format(new Date(promotion.ends_at))}</small>}</div><div className="home-promotion-actions"><CopyButton value={promotion.code} label="Copy code"/><Link href="/shop">Shop paintings <ArrowRight size={16}/></Link></div></article>)}</div></section>}
 
-    <WelcomeWallet /><CartReminder /><ShoppingDiscovery /><RecentlyViewed /><section className="craft-featured">
+    <section className="craft-featured">
       <div className="craft-section-inner">
-        <div className="craft-centered-heading"><span className="craft-eyebrow">FROM OUR STUDIO</span><h2>{settings.featured_title}</h2><p>{settings.featured_description}</p></div>
+        <div className="craft-centered-heading"><span className="craft-eyebrow">FROM OUR STUDIO</span><h2>{settings.featured_title === "Paintings to fall in love with" ? "Featured Artworks" : settings.featured_title}</h2><p>{settings.featured_description}</p></div>
         {error && <p className="craft-catalogue-note" role="status">The catalogue is taking a moment to load. You can still explore custom artwork.</p>}
-        {products.length ? <div className="craft-product-grid">{featured.map(product => <ProductCard key={product.id} product={product}/>)}</div> : <div className="craft-empty-art"><span aria-hidden="true">✳</span><div><h3>New art is on its way</h3><p>Original paintings will appear here when they are published.</p><Link href="/custom-art">Request a custom painting <ArrowRight size={17}/></Link></div></div>}
+        {products.length ? <div className="craft-product-grid">{featured.map(product => <ProductCard key={product.id} product={product} shop gift={storefrontCategories.find(category=>category.slug===categories.find(c=>c.id===product.category_id)?.slug && !["custom-paintings","traditional-art"].includes(category.slug))?.slug}/>)}</div> : <div className="craft-empty-art"><span aria-hidden="true">✳</span><div><h3>New art is on its way</h3><p>Original paintings will appear here when they are published.</p><Link href="/custom-art">Request a custom painting <ArrowRight size={17}/></Link></div></div>}
         <div className="craft-section-action"><Link className="craft-outline-button" href="/shop">Explore all paintings <ArrowRight size={17}/></Link></div>
       </div>
     </section>
 
-    <section className="craft-categories"><div className="craft-section-inner"><div className="craft-section-heading"><div><h2>Browse by category</h2></div><Link href="/shop">View all categories <ArrowRight size={17}/></Link></div><div className="craft-category-grid">{storefrontCategories.map((category, index) => <Link key={category.slug} href={category.href} className={`craft-category craft-category-${index % 4}`}>{products.find(p => p.category_id === categories.find(c => c.slug === category.slug)?.id && p.image_url)?.image_url ? <Image src={products.find(p => p.category_id === categories.find(c => c.slug === category.slug)?.id && p.image_url)!.image_url!} alt="" width={320} height={180} className="discovery-category-photo"/> : <span className="craft-category-mark" aria-hidden="true">{['✺','◒','✦','❀'][index % 4]}</span>}<strong>{category.label}<ArrowRight size={20}/></strong></Link>)}</div></div></section>
+    <GiftBanner /><LazyHomeGallery products={products} />
+    <WelcomeWallet /><ShoppingDiscovery /><RecentlyViewed /><CartReminder />
 
-    <LazyHomeGallery products={products} />
 
-    <section className="craft-custom"><div className="craft-custom-art" aria-hidden="true"><span>✿</span><span>✻</span><span>✳</span></div><div className="craft-custom-copy"><h2>Commission a painting</h2><p>Share a photo, a memory or an idea. Tell us the size and colours you have in mind.</p><Link className="craft-button" href="/custom-art">Upload a reference and request artwork <ArrowRight size={18}/></Link></div></section>
 
 
 

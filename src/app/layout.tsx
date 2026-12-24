@@ -23,6 +23,7 @@ import "./performance.css";
 import "./admin.css";
 import "./audit-fixes.css";
 import "./studio-ui.css";
+import "./storefront-luxury.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettings();
@@ -45,7 +46,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <NavigationFeedback />
         <StoreMotion />
         <a className="skip-link" href="#main-content">Skip to content</a>
-        <div className="craft-topline" />
+        <div className="craft-topline" /><div className="craft-pink-ribbon">{settings.announcement_text === "HANDMADE PAINTINGS ✦ PERSONAL ART ✦ MEANINGFUL GIFTS" ? "Handmade Paintings | Custom Artwork | Personalized Gifts | 3D Art Gallery" : settings.announcement_text}</div>
         <header className="craft-header">
           <div className="craft-header-inner">
             <div className="craft-brand-block">
@@ -73,7 +74,6 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             </div>
           </div>
         </header>
-        <div className="craft-pink-ribbon">{settings.announcement_text}</div>
         <div className="craft-contact-strip"><span>{settings.contact_strip_text}</span>{settingOn(settings.show_contact)&&<Link href="/contact">Get in touch <ArrowUpRight size={15} /></Link>}</div>
         <main id="main-content" tabIndex={-1}>{children}</main>
         <MobileCommerceDock />

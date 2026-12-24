@@ -5,7 +5,7 @@ export type Product = {
   id: string; slug: string; title: string; description: string | null;
   price: number; original_price: number | null; medium: string | null; dimensions: string | null;
   available: boolean; featured: boolean; image_url: string | null;
-  category_id: string | null;
+  category_id: string | null; stock_quantity?: number | null; product_images?: {url:string;alt_text:string|null;sort_order:number}[];
 };
 export type Category = { id: string; slug: string; name: string };
 export const priceLabel = (price: number) => Number(price) === 0 ? 'Price on request' : `₹${Number(price).toLocaleString('en-IN')}`;
@@ -32,7 +32,7 @@ const cachedCatalogue = unstable_cache(async () => {
   const db = publicDb();
   if (!db) throw new Error('Missing Supabase configuration');
   const [products, categories] = await Promise.all([
-    db.from('products').select('id,slug,title,description,price,original_price,medium,dimensions,available,featured,image_url,category_id')
+    db.from('products').select('id,slug,title,description,price,original_price,medium,dimensions,available,featured,image_url,category_id,stock_quantity,product_images(url,alt_text,sort_order)')
       .eq('published', true).eq('archived', false).order('created_at', { ascending: false }),
     db.from('categories').select('id,slug,name').eq('published', true).order('sort_order'),
   ]);
