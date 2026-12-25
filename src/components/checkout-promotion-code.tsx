@@ -50,7 +50,7 @@ export default function CheckoutPromotionCode({ subtotal, onApplied }: { subtota
     setSuccess(true); setMessage(`${quote.title || quote.code} applied. You save ₹${Number(quote.discount_amount || 0).toLocaleString('en-IN')}.`);
   }
 
-  return <div className="checkout-coupon">
+  return <div id="checkout-coupon" className="checkout-coupon">
     {offersFailed && <div>
       <p className="checkout-coupon-message" role="status">Available coupons couldn’t load. You can still enter a code below.</p>
       <button type="button" className="button secondary" onClick={() => {

@@ -1,4 +1,6 @@
 'use client';
+import Image from 'next/image';
+import { LockKeyhole, MapPin, ShieldCheck, ShoppingBag, TicketPercent, Truck, UserRound, Wallet } from 'lucide-react';
 
 
 
@@ -174,21 +176,25 @@ export default function CheckoutForm({ identity, wallet }: { identity: { name: s
   const eligiblePaise = Math.round((total - (promotion?.discount ?? 0)) * 100);
   const creditLimit = Math.max(0, Math.min(wallet?.credit ?? 0, eligiblePaise - points * 10 - 1));
   const credit = applyMaximumCredit ? creditLimit : Math.round(Number(creditInput) * 100);
-  const cashEstimate = Math.max(0, eligiblePaise - credit - points * 10) / 100 + (deliveryQuote?.fee ?? 0);
+  const cashEstimate = Math.max(0, eligiblePaise - credit - points * 10) / 100 + (deliveryFee ?? 0);
 
-  return <><section className="checkout-order-review"><h2>Your order</h2>{items.map(item=><div className="checkout-review-item" key={cartLineKey(item)}><span>{item.title}{item.personalization && <small> · {item.personalization.size}</small>}<small> · Qty {item.quantity}</small></span><strong>₹{(Number(item.price)*item.quantity).toLocaleString('en-IN')}</strong></div>)}<div className="checkout-review-total"><span>Items subtotal</span><strong>₹{total.toLocaleString('en-IN')}</strong></div><CheckoutPromotionCode key={JSON.stringify(reviewedPrices)} subtotal={total} onApplied={setPromotion}/>{promotion&&<><div className="checkout-review-total checkout-discount-row"><span>{promotion.code} discount</span><strong>−₹{promotion.discount.toLocaleString('en-IN')}</strong></div><div className="checkout-review-total"><span>After coupon (delivery not included)</span><strong>₹{Math.max(0,total-promotion.discount).toLocaleString('en-IN')}</strong></div></>}</section><form className="checkout-form" onSubmit={submit}>
-
-    <h2>Delivery details</h2><p className="muted">We’ll use your account email for order updates.</p>
-
-    <div className="form-grid">
-
-      <label className="field">Full name<input autoComplete="name" name="customer_name" minLength={2} maxLength={120} required defaultValue={identity.name}/></label>
-
+  const money = (value: number) => '₹' + value.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+  const rewards = (credit + points * 10) / 100;
+  return <div className="checkout-boutique-grid"><form id="checkout-details" className="checkout-form checkout-boutique-details" onSubmit={submit}>
+    <section className="checkout-boutique-card">
+      <h2><UserRound size={22}/>Contact Information</h2>
+      <p className="muted">We’ll use these details to keep you updated on your order.</p>
+      <div className="form-grid">
       <label className="field">Email address<input type="email" name="customer_email" value={identity.email || undefined} readOnly={!!identity.email} autoComplete="email" placeholder={identity.email ? undefined : 'Optional email for order updates'}/></label>
 
       <label className="field">Mobile number<input autoComplete="tel" name="phone" type="tel" inputMode="tel" minLength={7} maxLength={24} required placeholder="+91 00000 00000"/></label>
 
-      <div className="checkout-delivery-choice full"><strong>Online delivery</strong><span>We’ll deliver your artwork to the address below.</span></div>
+      </div>
+    </section>
+    <section className="checkout-boutique-card">
+      <h2><MapPin size={22}/>Shipping Address</h2>
+      <div className="form-grid">
+        <label className="field full">Full name<input autoComplete="name" name="customer_name" minLength={2} maxLength={120} required defaultValue={identity.name}/></label>
 
         <label className="field full">Address line 1<input autoComplete="address-line1" name="address_line1" minLength={4} maxLength={180} required placeholder="House / flat, building, street"/></label>
 
@@ -253,13 +259,12 @@ export default function CheckoutForm({ identity, wallet }: { identity: { name: s
 
     </div>
 
-    <fieldset className="gift-options"><legend>Delivery and updates</legend><label className="field">Preferred delivery date (optional)<input type="date" name="scheduled_delivery_date" min={new Date().toISOString().slice(0,10)}/></label><label><input type="checkbox" name="whatsapp_opt_in"/> Send order and packaging updates on WhatsApp</label></fieldset><fieldset className="gift-options"><legend>Make it a gift</legend><label><input type="checkbox" name="gift_wrap" checked={giftWrap} onChange={event=>setGiftWrap(event.target.checked)}/> Request gift wrapping</label><p className="muted">The studio will confirm wrapping availability and any charge before payment.</p><label><input type="checkbox" name="handwritten_note"/> Handwrite the message on a studio card</label><label><input type="checkbox" name="hide_price_in_package"/> Keep prices out of the package</label><label className="field">Personal message (optional)<textarea name="gift_message" maxLength={500} rows={3} placeholder="A little note for someone special…"/></label></fieldset><div className="checkout-payment-note"><strong>Cash on delivery (COD)</strong><span>Pay in cash when your artwork arrives. The studio will confirm your final total before dispatch.</span></div>
-
-    <div className="checkout-payment-note" aria-live="polite">
-      <span>Delivery fee: {quotingDelivery ? 'Checking' : deliveryFee === null ? 'To be confirmed' : deliveryFee === 0 ? 'Free' : '₹' + deliveryFee.toLocaleString('en-IN')}</span>
-      <strong>{deliveryFee === null ? 'Total before delivery' : 'Order total'}: ₹{estimatedTotal.toLocaleString('en-IN')}</strong>
-      {giftWrap && <span>Any gift wrapping charge will be confirmed separately.</span>}
-    </div>
+    </section>
+    <section className="checkout-boutique-card">
+    <h2><Truck size={22}/>Delivery and Updates</h2>
+    <fieldset className="gift-options"><legend>Delivery preferences</legend><label className="field">Preferred delivery date (optional)<input type="date" name="scheduled_delivery_date" min={new Date().toISOString().slice(0,10)}/></label><label><input type="checkbox" name="whatsapp_opt_in"/> Send order and packaging updates on WhatsApp</label></fieldset><fieldset className="gift-options"><legend>Make it a gift</legend><label><input type="checkbox" name="gift_wrap" checked={giftWrap} onChange={event=>setGiftWrap(event.target.checked)}/> Request gift wrapping</label><p className="muted">The studio will confirm wrapping availability and any charge before payment.</p><label><input type="checkbox" name="handwritten_note"/> Handwrite the message on a studio card</label><label><input type="checkbox" name="hide_price_in_package"/> Keep prices out of the package</label><label className="field">Personal message (optional)<textarea name="gift_message" maxLength={500} rows={3} placeholder="A little note for someone special…"/></label></fieldset>
+    {giftWrap && <p className="muted">Any gift wrapping charge will be confirmed separately.</p>}
+    </section>
 
     {error && <p role="alert" className="error">{error}</p>}
 
@@ -280,9 +285,31 @@ export default function CheckoutForm({ identity, wallet }: { identity: { name: s
       <p>Wallet rewards applied ₹{((credit + points * 10) / 100).toLocaleString('en-IN')}.</p>
       <p>Estimated cash payable ₹{cashEstimate.toLocaleString('en-IN')}{deliveryQuote?.priced ? ' including delivery' : ' before delivery'}.</p>
     </fieldset>}
-    <button className="button primary" type="submit" disabled={busy || quotingDelivery || items.length === 0}>{busy ? <><span className="loading-spinner" aria-hidden="true"/> Placing order…</> : 'Place order'}</button>
-
-  </form></>;
-
+  </form>
+  <div className="checkout-boutique-sidebar">
+    <section className="checkout-boutique-card checkout-order-review">
+      <h2><ShoppingBag size={22}/>Order Summary</h2>
+      {items.map(item => <div className="checkout-review-item" key={cartLineKey(item)}>
+        {item.image_url && <Image className="checkout-review-photo" src={item.image_url} width={56} height={56} alt=""/>}
+        <span>{item.title}{item.personalization && <small> · {item.personalization.size}</small>}<small> · Qty {item.quantity}</small></span>
+        <strong>{money(Number(item.price) * item.quantity)}</strong>
+      </div>)}
+      <div className="checkout-review-total"><span>Subtotal</span><strong>{money(total)}</strong></div>
+      {promotion && <div className="checkout-review-total checkout-discount-row"><span>{promotion.code} discount</span><strong>−{money(promotion.discount)}</strong></div>}
+      {rewards > 0 && <div className="checkout-review-total"><span>Wallet rewards</span><strong>−{money(rewards)}</strong></div>}
+      <div className="checkout-review-total" aria-live="polite"><span>Shipping</span><strong>{quotingDelivery ? 'Checking…' : deliveryFee === null ? 'To be confirmed' : deliveryFee === 0 ? 'Free' : money(deliveryFee)}</strong></div>
+      <div className="checkout-review-total checkout-boutique-total"><span>{deliveryFee === null ? 'Payable before delivery' : 'Total payable'}</span><strong>{money(rewards > 0 ? cashEstimate : estimatedTotal)}</strong></div>
+    </section>
+    <section className="checkout-boutique-card">
+      <h2><TicketPercent size={22}/>Have a Coupon?</h2>
+      <CheckoutPromotionCode key={JSON.stringify(reviewedPrices)} subtotal={total} onApplied={setPromotion}/>
+    </section>
+    <section className="checkout-boutique-card">
+      <h2><Wallet size={22}/>Payment Method</h2>
+      <div className="checkout-boutique-cod"><ShieldCheck size={19}/><div><strong>Cash on delivery</strong><p>Pay in cash when your artwork arrives.</p></div></div>
+    </section>
+    <button className="button primary checkout-boutique-submit" form="checkout-details" type="submit" disabled={busy || quotingDelivery || items.length === 0}>
+      <LockKeyhole size={18}/>{busy ? 'Placing order…' : 'Place Order'}
+    </button>
+  </div></div>;
 }
-

@@ -1,8 +1,9 @@
 'use client';
 
+import { WishlistLink } from './wishlist';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ArrowUp, Check, Cookie, Heart, Moon, Search, Sun, X } from 'lucide-react';
+import { ArrowUp, Check, Cookie, Moon, Search, Sun, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 const consentKey = 'art-house-cookie-choice';
@@ -73,8 +74,8 @@ export default function SiteControls({ showContact = true }: { showContact?: boo
     <div className="scroll-progress" style={{ width: `${progress}%` }} aria-hidden="true" />
     <div className="site-control-buttons">
       <button type="button" className="icon-control" onClick={() => setSearch(true)} aria-label="Search the site"><Search size={19} /></button>
-      <button type="button" className="icon-control" onClick={toggleTheme} aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}>{theme === 'light' ? <Moon size={19} /> : <Sun size={19} />}</button>
-      <Link href="/wishlist" className="icon-control mobile-wishlist-button" aria-label="Wishlist" title="Wishlist"><Heart size={19} /></Link>
+      <button type="button" className="icon-control storefront-theme-control" onClick={toggleTheme} aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}>{theme === 'light' ? <Moon size={19} /> : <Sun size={19} />}</button>
+      <WishlistLink />
     </div>
     {search && <div className="site-overlay search-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setSearch(false); }}><div className="search-panel" role="dialog" aria-modal="true" aria-label="Search paintings"><div className="overlay-heading"><h2>Find your next favourite piece</h2><button type="button" onClick={() => setSearch(false)} aria-label="Close search"><X /></button></div><form onSubmit={event => { event.preventDefault(); setSearch(false); router.push(`/shop?q=${encodeURIComponent(query.trim())}`); }}><label htmlFor="global-search">Search paintings</label><div className="search-input-row"><input id="global-search" autoFocus value={query} onChange={event => setQuery(event.target.value)} placeholder="Try portrait, flowers, landscape…" required /><button type="submit">Search <Search size={18}/></button></div></form><p>Looking for something personal? <Link href="/custom-art" onClick={() => setSearch(false)}>Request custom artwork</Link>.</p></div></div>}
     {consent === null && <div className="cookie-banner" role="dialog" aria-label="Cookie preferences"><Cookie size={25} aria-hidden="true"/><div><strong>Your privacy matters</strong><p>We use essential storage for your preferences. With your permission, we also record storefront activity, including cart and checkout events, and remember campaign links that brought you here.</p></div><div className="cookie-actions"><button type="button" onClick={() => chooseConsent('essential')}>Essential only</button><button type="button" onClick={() => chooseConsent('accepted')}><Check size={16}/> Accept optional</button></div></div>}

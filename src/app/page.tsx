@@ -1,3 +1,4 @@
+import MobileBoutique from '@/components/mobile-boutique';
 import { WelcomeWallet, ShoppingDiscovery } from '@/components/shopping-discovery';
 import { RecentlyViewed, CartReminder } from '@/components/shopping-return';
 import { CustomArtworkBanner, GiftBanner, HomeCategories } from "@/components/home-boutique";
@@ -43,6 +44,7 @@ export default async function Home() {
   const featured = [...products].sort((a, b) => Number(b.featured) - Number(a.featured) || Number(b.available) - Number(a.available)).slice(0, 6);
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }} />
+    <MobileBoutique products={products} categories={categories} />
     <section className={settings.hero_image_url === "/artist-gallery/traditional-portrait-optimized.webp" ? "craft-hero craft-hero-framed" : "craft-hero"}>
       <div className="craft-hero-copy">
         <span className="craft-eyebrow">{settings.hero_eyebrow === "THE ART OF MAKING IT PERSONAL" ? "THE BEAUTY OF HANDMADE" : settings.hero_eyebrow}</span>
@@ -68,7 +70,7 @@ export default async function Home() {
 
     <section className="craft-featured">
       <div className="craft-section-inner">
-        <div className="craft-centered-heading"><span className="craft-eyebrow">FROM OUR STUDIO</span><h2>{settings.featured_title === "Paintings to fall in love with" ? "Featured Artworks" : settings.featured_title}</h2><p>{settings.featured_description}</p></div>
+        <div className="craft-centered-heading"><span className="craft-eyebrow">FROM OUR STUDIO</span><h2><span className="featured-desktop-title">{settings.featured_title === "Paintings to fall in love with" ? "Featured Artworks" : settings.featured_title}</span><span className="featured-mobile-title">Paintings to fall in love with</span></h2><p>{settings.featured_description}</p></div>
         {error && <p className="craft-catalogue-note" role="status">The catalogue is taking a moment to load. You can still explore custom artwork.</p>}
         {products.length ? <div className="craft-product-grid">{featured.map(product => <ProductCard key={product.id} product={product} shop gift={storefrontCategories.find(category=>category.slug===categories.find(c=>c.id===product.category_id)?.slug && !["custom-paintings","traditional-art"].includes(category.slug))?.slug}/>)}</div> : <div className="craft-empty-art"><span aria-hidden="true">✳</span><div><h3>New art is on its way</h3><p>Original paintings will appear here when they are published.</p><Link href="/custom-art">Request a custom painting <ArrowRight size={17}/></Link></div></div>}
         <div className="craft-section-action"><Link className="craft-outline-button" href="/shop">Explore all paintings <ArrowRight size={17}/></Link></div>

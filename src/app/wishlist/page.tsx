@@ -1,3 +1,16 @@
 import { getCatalogue } from '@/lib/data';
-import { WishlistContents } from '@/components/wishlist';
-export default async function WishlistPage(){const {products,error}=await getCatalogue();return <><div className="page-header"><p className="craft-eyebrow">YOUR PERSONAL COLLECTION</p><h1>Art you love.</h1><p>Keep your favourite pieces close while you find their perfect place.</p></div><div className="content">{error?<p role="alert">Your saved collection could not load. Please refresh shortly.</p>:<WishlistContents products={products}/>}</div></>;}
+import { customGiftTypes } from '@/lib/custom-gift-types';
+import WishlistCollection from '@/components/wishlist-collection';
+import './wishlist-boutique.css';
+
+export default async function WishlistPage() {
+  const { products, categories, error } = await getCatalogue();
+  const giftCategories = Object.fromEntries(
+    categories.filter(category => customGiftTypes.some(gift => gift.slug === category.slug))
+      .map(category => [category.id, category.slug]),
+  );
+
+  return <div className="wishlist-boutique">
+    <WishlistCollection products={products} giftCategories={giftCategories} unavailable={Boolean(error)}/>
+  </div>;
+}

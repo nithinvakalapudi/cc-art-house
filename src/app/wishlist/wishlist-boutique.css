@@ -1,0 +1,32 @@
+.wishlist-boutique-hero {
+  position:relative;isolation:isolate;overflow:hidden;text-align:center;
+  background:#f2dfc4 radial-gradient(ellipse at center,#fff8ec,transparent 80%);
+  color:#542719;padding:16px 34px 20px;
+}
+.wishlist-boutique-hero::after {
+  content:"";position:absolute;inset:0 0 0 auto;width:min(23%,160px);z-index:-1;
+  background:url('/shop-studio-detail.webp') center bottom / cover;
+  mask-image:linear-gradient(90deg,transparent,#000 52%);
+}
+.wishlist-boutique-hero h1,.wishlist-boutique-empty h2 {
+  margin:3px 0 7px;font:italic 650 clamp(25px,7vw,48px)/1.1 "Playfair Display Variable",Georgia,serif;
+}
+.wishlist-boutique-hero p,.wishlist-boutique-empty p {margin:0;font-size:clamp(12px,3.4vw,16px)}
+.wishlist-hero-heart {color:#a53620}
+.wishlist-hero-leaves,.wishlist-empty-leaves {
+  position:absolute;z-index:-1;left:-12px;top:0;width:82px;height:99px;color:#a57535;opacity:.64;pointer-events:none;
+}
+.wishlist-boutique-content {max-width:1160px;margin:auto}
+.wishlist-boutique-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.wishlist-boutique-empty {
+  position:relative;isolation:isolate;overflow:hidden;text-align:center;
+  border:1px solid var(--retail-line);border-radius:14px;padding:22px 38px;
+  background:var(--retail-surface);color:var(--retail-ink);
+}
+.wishlist-empty-leaves {top:auto;bottom:0}
+.wishlist-boutique-empty > svg:not(.wishlist-empty-leaves) {color:var(--retail-accent)}
+.wishlist-boutique-empty .button {display:inline-flex;gap:8px;align-items:center;margin-top:14px;background:#20351f!important;color:white!important}
+@media(max-width:800px) {
+  .wishlist-boutique .wishlist-boutique-content {padding:10px 10px 27px!important}
+  .wishlist-boutique-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+}

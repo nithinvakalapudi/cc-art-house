@@ -2,17 +2,20 @@
 
 import Link from 'next/link';
 import {useTranslation} from './language-provider';
-import { ShoppingCart, ShoppingBag, UserRound } from 'lucide-react';
+import { Home, Store, Image, Heart, UserRound } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 
 const items = [
-  { href: '/shop', label: 'Shop art', Icon: ShoppingBag },
-  { href: '/cart', label: 'Cart', Icon: ShoppingCart },
+  { href: '/', label: 'Home', Icon: Home },
+  { href: '/shop', label: 'Shop', Icon: Store },
+  { href: '/gallery', label: 'Gallery', Icon: Image },
+  { href: '/wishlist', label: 'Wishlist', Icon: Heart },
   { href: '/account', label: 'Account', Icon: UserRound },
 ];
 
 export default function MobileCommerceDock() {
   const pathname = usePathname(); const t=useTranslation();
+  if (pathname.startsWith('/admin')) return null;
   return <nav className="mobile-commerce-dock" aria-label="Quick shopping navigation">
     {items.map(({ href, label, Icon }) => {
       const active = pathname === href || pathname.startsWith(`${href}/`);

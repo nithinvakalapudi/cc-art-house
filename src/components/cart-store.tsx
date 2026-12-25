@@ -7,7 +7,10 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { recordCustomerActivity } from '@/lib/customer-activity';
-import { ShoppingBag, Trash2 } from 'lucide-react';
+import BotanicalLeafDecoration from './botanical-leaf-decoration';
+import { WishlistButton } from './wishlist';
+import type { Product } from '@/lib/data';
+import { ArrowRight, ChevronRight, Gift, Leaf, LockKeyhole, ShieldCheck, ShoppingBag, TicketPercent, Trash2, Truck } from 'lucide-react';
 
 export type CartItem = { id: string; slug: string; title: string; price: number; image_url: string | null; quantity: number; personalization?: { size: string; photo: string } };
 export const cartLineKey = (item: CartItem) => item.personalization?.photo ?? item.id;
@@ -98,15 +101,65 @@ export function AddToCartButton({ item, className = 'craft-button' }: { item: Om
 
 export function CartCount() { const { items } = useCart(); const count = items.length; return <Link href="/cart" aria-label={`Shopping cart, ${count} items`} className="cart-count-link"><ShoppingBag size={19}/>{count > 0 && <span>{count}</span>}</Link>; }
 
-export function CartContents() {
+type CartCatalogueEntry = Pick<Product, 'id' | 'price' | 'original_price' | 'available' | 'stock_quantity' | 'medium'>;
+const cartMoney = (value: number) => '₹' + value.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+
+export function CartContents({ catalogue, delivery }: { catalogue: CartCatalogueEntry[]; delivery: React.ReactNode }) {
   const router = useRouter();
   const { items, remove } = useCart();
-  const total = items.reduce((sum, item) => sum + Number(item.price), 0);
-  if (!items.length) return <div className="empty-card">Your cart is waiting for a piece you love.<p><Link className="text-link" href="/shop">Browse paintings</Link></p></div>;
-  return <div className="cart-layout"><section className="cart-items" aria-label="Items in your cart">{items.map(item => <article className="cart-item" key={cartLineKey(item)}>
-    <Link href={`/shop/${item.slug}`} className="cart-item-image" aria-label={item.title}>{item.image_url ? <Image width={640} height={640} src={item.image_url} alt=""/> : <span aria-hidden="true">✳</span>}</Link>
-    <div className="cart-item-info"><Link href={`/shop/${item.slug}`}><strong>{item.title}</strong></Link><span>₹{Number(item.price).toLocaleString('en-IN')}</span><span className="muted">{item.personalization ? 'Personalized gift · ' + item.personalization.size : 'One original painting'}</span>{item.personalization && <CartGiftPhoto path={item.personalization.photo} />}{item.personalization && <Link href={`/shop/${item.slug}?` + new URLSearchParams({ edit: cartLineKey(item).split("/").at(-1) ?? "", size: item.personalization.size }) + '#gift-personalization'}>Edit size or photo</Link>}</div>
-    <button type="button" className="cart-remove" onClick={() => remove(cartLineKey(item))} aria-label={`Remove ${item.title}`}><Trash2 size={17}/></button>
-  </article>)}</section><aside className="cart-summary"><h2>Order summary</h2><div className="cart-summary-row"><span>Artwork ({items.reduce((n,i)=>n+i.quantity,0)} items)</span><strong>₹{total.toLocaleString('en-IN')}</strong></div><p>Delivery cost will be confirmed by the studio before dispatch.</p><button className="button primary cart-checkout-button" onClick={() => { void recordCustomerActivity('checkout_started'); router.push('/cart/checkout'); }}>Continue to delivery details</button><Link className="cart-continue" href="/shop">Continue shopping</Link></aside></div>;
-}
+  const count = items.reduce((sum, item) => sum + item.quantity, 0);
+  const subtotal = items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
+  function checkout(coupon = false) {
+    void recordCustomerActivity('checkout_started');
+    router.push(coupon ? '/cart/checkout#checkout-coupon' : '/cart/checkout');
+  }
 
+  return <>
+    <header className="cart-boutique-heading">
+      <BotanicalLeafDecoration className="cart-heading-leaves"/>
+      <h1>My Cart ({count})</h1>
+      <p>Review your selected artworks and proceed to checkout.</p>
+    </header>
+    {!items.length ? <div className="empty-card">Your cart is waiting for a piece you love.<p><Link className="text-link" href="/shop">Browse paintings</Link></p></div> :
+      <div className="cart-layout">
+        <section className="cart-items" aria-label="Items in your cart">{items.map(item => {
+          const listing = catalogue.find(product => product.id === item.id);
+          const regular = Number(listing?.original_price);
+          const price = Number(item.price);
+          const discount = !item.personalization && price > 0 && Number(listing?.price) === price && regular > price
+            ? Math.round(100 * (regular - price) / regular) : 0;
+          const availability = listing && (!listing.available || listing.stock_quantity === 0) ? 'Currently unavailable'
+            : listing?.stock_quantity === 1 ? 'One available' : 'Original artwork';
+          return <article className="cart-item" key={cartLineKey(item)}>
+            <Link href={`/shop/${item.slug}`} className="cart-item-image" aria-label={item.title}>{item.image_url ? <Image width={220} height={220} src={item.image_url} alt=""/> : <span aria-hidden="true">✳</span>}</Link>
+            <div className="cart-item-info">
+              <Link href={`/shop/${item.slug}`}><strong>{item.title}</strong></Link>
+              <span className="muted">{item.personalization ? 'Personalized gift · ' + item.personalization.size : listing?.medium ? listing.medium + ' · ' + availability : availability}</span>
+              <div className="cart-line-price">{discount > 0 && <del>{cartMoney(regular)}</del>}<strong>{cartMoney(price)}</strong>{discount > 0 && <small>{discount}% OFF</small>}</div>
+              <span className="cart-quantity">Qty {item.quantity}</span>
+              {item.personalization && <><CartGiftPhoto path={item.personalization.photo}/><Link href={`/shop/${item.slug}?` + new URLSearchParams({ edit: cartLineKey(item).split('/').at(-1) ?? '', size: item.personalization.size }) + '#gift-personalization'}>Edit size or photo</Link></>}
+            </div>
+            <div className="cart-line-actions">
+              <button type="button" className="cart-remove" onClick={() => remove(cartLineKey(item))} aria-label={`Remove ${item.title}`}><Trash2 size={19}/></button>
+              <WishlistButton id={item.id} compact/>
+            </div>
+          </article>;
+        })}</section>
+        <div className="cart-boutique-order">
+          <button type="button" className="cart-coupon-link" onClick={() => checkout(true)}><TicketPercent size={21}/> Apply Coupon <ChevronRight size={18}/></button>
+          <aside className="cart-summary">
+            <BotanicalLeafDecoration className="cart-summary-leaves"/>
+            <h2>Order Summary</h2>
+            <div className="cart-summary-row"><span>Subtotal ({count} {count === 1 ? 'item' : 'items'})</span><strong>{cartMoney(subtotal)}</strong></div>
+            <div className="cart-summary-row"><span>Shipping</span><span>Calculated at checkout</span></div>
+            <div className="cart-summary-row cart-summary-total"><strong>Estimated total</strong><strong>{cartMoney(subtotal)}</strong></div>
+          </aside>
+          <button type="button" className="button primary cart-checkout-button" onClick={() => checkout()}><LockKeyhole size={18}/> Proceed to Checkout <ArrowRight size={18}/></button>
+          <p className="cart-secure-note"><ShieldCheck size={17}/> Secure checkout · Pay on delivery</p>
+          <div className="cart-trust"><span><Leaf size={23}/>100% Handmade</span><span><Gift size={23}/>Perfect for Gifting</span><span><Truck size={23}/>Safe Delivery</span></div>
+          {delivery}
+          <Link className="cart-continue" href="/shop">Continue shopping</Link>
+        </div>
+      </div>}
+  </>;
+}

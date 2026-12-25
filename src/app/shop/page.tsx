@@ -1,3 +1,6 @@
+import BotanicalLeafDecoration from '@/components/botanical-leaf-decoration';
+import ShopCategoryPills from './shop-category-pills';
+import { discountPercent } from '@/lib/data';
 import { budgetLimit, matchesOccasion, matchesRecipient, recipients, occasions } from '@/lib/shopping-discovery';
 import { ShoppingDiscovery } from '@/components/shopping-discovery';
 import { redirect } from 'next/navigation';
@@ -30,7 +33,7 @@ export default async function Shop({searchParams}:{searchParams:Promise<{categor
   const category = findStorefrontCategory(params.category);
   if (category?.slug === 'custom-paintings') redirect(category.href);
 
-  if (params.category && params.category !== category?.slug) {
+  if (params.category && params.category !== category?.slug && !['paintings', 'gifts'].includes(params.category)) {
     const filters = new URLSearchParams();
     for (const key of ['q', 'sort', 'available', 'budget', 'occasion', 'recipient'] as const) {
       const value = params[key];
@@ -46,10 +49,18 @@ export default async function Shop({searchParams}:{searchParams:Promise<{categor
   const occasion = occasions.find(item => item.slug === params.occasion);
   const recipient = recipients.find(item => item.slug === params.recipient);
   const filtered = Boolean(query || params.category || params.available === '1' || limit || occasion || recipient);
-  let shown=products.filter(p=>(!params.category||categories.find(c=>c.id===p.category_id)?.slug===params.category)&&(!query || [p.title, p.description, p.medium].some(value => value?.toLowerCase().includes(query))) && (params.available !== '1' || p.available) && (!limit || (Number(p.price) > 0 && Number(p.price) < limit)) && matchesOccasion(occasion?.slug, categories.find(c => c.id === p.category_id)?.slug) && matchesRecipient(recipient?.slug, categories.find(c => c.id === p.category_id)?.slug));
+  const categorySlugs = new Map(categories.map(item => [item.id, item.slug]));
+  const giftSlugs = new Set(customGiftTypes.map(gift => gift.slug));
+  function matchesCategory(slug?: string) {
+    if (params.category === 'gifts') return Boolean(slug && giftSlugs.has(slug));
+    if (params.category === 'paintings') return !slug || !giftSlugs.has(slug);
+    return !params.category || slug === params.category;
+  }
+  let shown=products.filter(p=>matchesCategory(categorySlugs.get(p.category_id ?? ''))&&(!query || [p.title, p.description, p.medium].some(value => value?.toLowerCase().includes(query))) && (params.available !== '1' || p.available) && (!limit || (Number(p.price) > 0 && Number(p.price) < limit)) && matchesOccasion(occasion?.slug, categories.find(c => c.id === p.category_id)?.slug) && matchesRecipient(recipient?.slug, categories.find(c => c.id === p.category_id)?.slug));
   if(params.sort==='price-low')shown=[...shown].sort((a,b)=>(Number(a.price)===0?Infinity:Number(a.price))-(Number(b.price)===0?Infinity:Number(b.price)));
   if(params.sort==='price-high')shown=[...shown].sort((a,b)=>(Number(b.price)===0?-1:Number(b.price))-(Number(a.price)===0?-1:Number(a.price)));
-  const categorySlugs = new Map(categories.map(item => [item.id, item.slug]));
+  if(params.sort==='discount')shown.sort((a,b)=>discountPercent(b)-discountPercent(a));
+  if(!params.sort || params.sort==='featured')shown.sort((a,b)=>Number(b.featured)-Number(a.featured));
   const db = publicDb();
   const reviews = new Map<string, { rating: number; count: number }>();
   const [reviewRows, offers] = await Promise.all([
@@ -63,15 +74,16 @@ export default async function Shop({searchParams}:{searchParams:Promise<{categor
   const offer = Array.isArray(offers?.data)
     ? promotions.map(promotion => offers.data.find((item: { code: string }) => item.code === promotion.code)).find(Boolean)
     : undefined;
-  return <>
+  return <div className="shop-collection-page">
     {query && !error && <ShopSearchActivity term={query} noResults={!shown.length} />}
+    <section className="shop-mobile-hero"><BotanicalLeafDecoration className="shop-hero-leaves"/><h1>Shop Collection</h1><p>Discover our handmade artworks,<br/> devotional art and personalized creations.</p></section>
     <Section spacing="lg" className="shop-intro"><Container><VStack gap={3}><Eyebrow tone="accent">THE COLLECTION</Eyebrow><Heading level={1} variant="display-md">{settings.shop_title}</Heading><Paragraph variant="body-lg" tone="secondary">{settings.shop_description}</Paragraph></VStack></Container></Section>
-    <Section spacing="lg"><Container><VStack gap={7}>{offer && <aside className="shop-featured-offer" aria-label="Featured offer"><div><strong>{offer.title}</strong><p>Use <b>{offer.code}</b> at checkout{offer.first_order_only ? " on your first order" : ""}.</p></div><CopyButton value={offer.code} label="Copy code" /></aside>}<ShopFilters key={JSON.stringify(params)} params={params}/>
+    <Section spacing="lg" className="shop-catalogue"><Container><VStack gap={7}>{offer && <aside className="shop-featured-offer" aria-label="Featured offer"><div><strong>{offer.title}</strong><p>Use <b>{offer.code}</b> at checkout{offer.first_order_only ? " on your first order" : ""}.</p></div><CopyButton value={offer.code} label="Copy code" /></aside>}<ShopCategoryPills params={params}/><ShopFilters key={JSON.stringify(params)} params={params}/>
       {error&&<AlertRoot status="info" variant="soft" role="status"><AlertContent><AlertTitle>The catalogue is taking a moment to load</AlertTitle><AlertDescription>Please try again shortly, or explore custom artwork in the meantime.</AlertDescription></AlertContent></AlertRoot>}
-      <div className="shop-result-heading"><Heading level={2} variant="title-sm">{category?.label ?? occasion?.label ?? (filtered ? 'Matching items' : 'All artwork and gifts')}</Heading><span>{shown.length} {shown.length===1?'piece':'pieces'}</span></div>
-      <Grid.Root className="luxury-shop-grid" columns={{initial:2,sm:2,lg:3}} gap={5}>{shown.length?shown.map(p=><ProductCard product={p} shop gift={customGiftTypes.find(gift => gift.slug === categorySlugs.get(p.category_id ?? ''))?.slug} review={reviews.get(p.id)} key={p.id}/>):<EmptyState.Root align="start" className="shop-empty"><EmptyState.Content><VStack gap={2}><EmptyState.Title as="h3">{category && customGiftTypes.some(gift => gift.slug === category.slug) && !params.q ? 'New designs are coming to this collection' : filtered?'No designs match these filters':'Original paintings are on their way'}</EmptyState.Title><EmptyState.Description>{category && customGiftTypes.some(gift => gift.slug === category.slug) && !params.q ? 'Explore other gifts or contact the studio about a personalized design.' : filtered?'Try a different search or category.':'The first collection will be shown here once it is published.'}</EmptyState.Description></VStack><Button href={filtered?'/shop':'/custom-art'} variant="outline" tone="accent">{filtered?'Clear filters':'Explore custom art'}</Button></EmptyState.Content></EmptyState.Root>}</Grid.Root>
+      <div className="shop-result-heading"><Heading level={2} variant="title-sm">{category?.label ?? occasion?.label ?? (filtered ? 'Matching items' : 'All artwork and gifts')}</Heading><span>{shown.length} {shown.length===1?'Artwork':'Artworks'} Found</span></div>
+      <Grid.Root className="luxury-shop-grid" columns={{initial:2,sm:2,lg:3}} gap={5}>{shown.length?shown.map(p=><ProductCard product={p} shop gift={customGiftTypes.find(gift => gift.slug === categorySlugs.get(p.category_id ?? ''))?.slug} review={reviews.get(p.id)} key={p.id}/>):<EmptyState.Root align="start" className="shop-empty"><EmptyState.Content><BotanicalLeafDecoration className="shop-empty-leaves"/><VStack gap={2}><EmptyState.Title as="h3">{category && customGiftTypes.some(gift => gift.slug === category.slug) && !params.q ? 'New designs are coming to this collection' : filtered?'No designs match these filters':'Original paintings are on their way'}</EmptyState.Title><EmptyState.Description>{category && customGiftTypes.some(gift => gift.slug === category.slug) && !params.q ? 'Explore other gifts or contact the studio about a personalized design.' : filtered?'Try a different search or category.':'The first collection will be shown here once it is published.'}</EmptyState.Description></VStack><Button href={filtered?'/shop':'/custom-art'} variant="outline" tone="accent">{filtered?'Clear filters':'Explore custom art'}</Button></EmptyState.Content></EmptyState.Root>}</Grid.Root>
     </VStack></Container></Section><ShoppingDiscovery />
-  </>;
+  </div>;
 }
 
 

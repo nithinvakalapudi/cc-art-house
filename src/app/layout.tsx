@@ -1,13 +1,18 @@
-import {LanguageProvider,LanguagePicker,LocalText} from '@/components/language-provider';
+import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/playfair-display";
+import "@fontsource-variable/playfair-display/wght-italic.css";
+import { Flower2 } from "lucide-react";
+import {LanguageProvider,LocalText} from '@/components/language-provider';
 import NavigationFeedback from '@/components/navigation-feedback';
 import MobileMenu from '@/components/mobile-menu';
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, UserRound } from "lucide-react";
-import AuthLinks from "@/components/auth-links";
+import StorefrontFooter from "@/components/storefront-footer";
 import RecoveryRedirect from "@/components/recovery-redirect";
 import StoreMotion from "@/components/store-motion";
-import SiteControls, { CookieSettingsButton } from "@/components/site-controls";
+import SiteControls from "@/components/site-controls";
 import { CartCount, CartProvider } from "@/components/cart-store";
 import MobileCommerceDock from "@/components/mobile-commerce-dock";
 import { getSiteSettings, settingOn } from "@/lib/site-settings";
@@ -24,6 +29,10 @@ import "./admin.css";
 import "./audit-fixes.css";
 import "./studio-ui.css";
 import "./storefront-luxury.css";
+import "./mobile-boutique.css";
+import "./mobile-shop.css";
+import "./cart-boutique.css";
+import "./storefront-footer.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettings();
@@ -37,7 +46,6 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const settings = await getSiteSettings();
   const mobileLinks=[[settings.home_label,'/'],[settings.nav_shop_label,'/shop'],...(settingOn(settings.show_gallery)?[[settings.nav_gallery_label,'/gallery']]:[]),...(settingOn(settings.show_style_finder)?[[settings.nav_style_label,'/style-finder']]:[]),[settings.nav_custom_label,'/custom-art'],...(settingOn(settings.show_about)?[[settings.nav_about_label,'/about']]:[]),...(settingOn(settings.show_contact)?[[settings.nav_contact_label,'/contact']]:[]),['Wishlist','/wishlist']];
-  const customFooterLinks=[1,2,3].map((n)=>({label:settings[`footer_link_${n}_label` as keyof typeof settings],href:settings[`footer_link_${n}_url` as keyof typeof settings]})).filter((item)=>item.label&&item.href);
   return (
     <html lang="en" data-brick-appearance="light" data-scroll-behavior="smooth">
       <body>
@@ -52,7 +60,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <div className="craft-brand-block">
               <MobileMenu brand={settings.site_name} links={mobileLinks} />
               <div className="craft-brand-copy">
-                <Link className="craft-brand" href="/">{settings.site_name}<span>.</span></Link>
+                <Link className="craft-brand" href="/"><Flower2 className="mobile-brand-emblem" aria-hidden="true"/><span className="craft-brand-name">{settings.site_name}<span>.</span></span></Link>
                 <p className="craft-tagline">{settings.site_tagline}</p>
               </div>
             </div>
@@ -77,16 +85,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <div className="craft-contact-strip"><span>{settings.contact_strip_text}</span>{settingOn(settings.show_contact)&&<Link href="/contact">Get in touch <ArrowUpRight size={15} /></Link>}</div>
         <main id="main-content" tabIndex={-1}>{children}</main>
         <MobileCommerceDock />
-        <footer className="footer craft-footer">
-          <div className="footer-grid">
-            <div><Link className="craft-footer-brand" href="/">{settings.site_name}<span>.</span></Link><p>{settings.site_tagline}</p></div>
-            <div><h3>{settings.footer_explore_title}</h3><Link href="/shop"><LocalText>{settings.nav_shop_label}</LocalText></Link>{settingOn(settings.show_gallery)&&<Link href="/gallery"><LocalText>{settings.nav_gallery_label}</LocalText></Link>}<Link href="/custom-art"><LocalText>{settings.nav_custom_label}</LocalText></Link>{settingOn(settings.show_about)&&<Link href="/about"><LocalText>{settings.nav_about_label}</LocalText></Link>}</div>
-            <div><h3>{settings.footer_help_title}</h3>{settingOn(settings.show_contact)&&<Link href="/contact"><LocalText>{settings.nav_contact_label}</LocalText></Link>}<Link href="/cart">Your cart</Link>{customFooterLinks.map((item,index)=><Link key={`${item.href}-${index}`} href={item.href}>{item.label}</Link>)}</div>
-            <div><h3>{settings.footer_account_title}</h3><Link href="/wishlist">Your wishlist</Link><AuthLinks /><Link href="/account/orders">Orders</Link><Link href="/account/custom-orders">Custom requests</Link><Link href="/account/collection">My collection</Link><Link href="/account/preferences">Update preferences</Link></div>
-          </div>
-          <div className="footer-bottom">© {new Date().getFullYear()} {settings.site_name}. {settings.footer_copyright_line} <span>Site updated 1 November 2026</span></div>
-          <LanguagePicker/><CookieSettingsButton />
-        </footer>
+        <StorefrontFooter settings={settings}/>
         </CartProvider></LanguageProvider>
       </body>
     </html>

@@ -1,3 +1,14 @@
 import GuestDeliveryQuote from '@/components/guest-delivery-quote';
 import { CartContents } from '@/components/cart-store';
-export default function Cart(){return <><div className="page-header"><p className="craft-eyebrow">YOUR SELECTION</p><h1>Your cart</h1><p>Each original is one of a kind. Delivery will be confirmed by the studio.</p></div><div className="content cart-content"><GuestDeliveryQuote/><CartContents/></div></>}
+import { getCatalogue } from '@/lib/data';
+
+export default async function Cart() {
+  const { products } = await getCatalogue();
+  const catalogue = products.map(({ id, price, original_price, available, stock_quantity, medium }) =>
+    ({ id, price, original_price, available, stock_quantity, medium }));
+  return <div className="cart-boutique">
+    <div className="content cart-content">
+      <CartContents catalogue={catalogue} delivery={<GuestDeliveryQuote />} />
+    </div>
+  </div>;
+}
