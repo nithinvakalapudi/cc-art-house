@@ -38,7 +38,7 @@ const cachedCatalogue = unstable_cache(async () => {
   ]);
   if (products.error || categories.error) throw new Error(products.error?.message || categories.error?.message);
   return { products: (products.data || []) as Product[], categories: (categories.data || []) as Category[] };
-}, ['art-store-catalogue', process.env.NEXT_PUBLIC_SUPABASE_URL || ''], { tags: ['catalogue'], revalidate: 300 });
+}, ['art-store-catalogue-v2', process.env.NEXT_PUBLIC_SUPABASE_URL || ''], { tags: ['catalogue'], revalidate: 300 });
 
 export async function withPublicDataTimeout<T>(operation: Promise<T>, timeoutMs: number, fallback: T): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
