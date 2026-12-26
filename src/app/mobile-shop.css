@@ -76,3 +76,9 @@
 @media (max-width:800px) {
   body:has(:is(.shop-collection-page,.wishlist-boutique)):not(:has(.admin-layout)) .craft-pink-ribbon { display:flex!important }
 }
+#shop-results { scroll-margin-top: 100px; }
+.shopping-discovery > div:not(.discovery-bundle) {
+  min-width:0;padding:14px;border:1px solid var(--retail-line);border-radius:12px;background:var(--retail-surface);
+}
+.shopping-discovery .discovery-links { margin-top:10px; }
+.shopping-discovery .discovery-links a[aria-current=true] {background:#20351f;color:white;border-color:#20351f}

@@ -36,19 +36,23 @@ function parseProduct(form: FormData) {
     if (!artworkImage.safeParse(url).success || alt.length > 180) throw new Error('Check the extra image URLs and descriptions.');
     if (url) gallery.push({ url, alt_text: alt || d.title, sort_order: index });
   }
-  const enteredSizes = form.getAll('personalization_size').map(value => String(value).trim()).filter(Boolean);
-  const sizes = enteredSizes.map(value => formatGiftSize(value));
-  if (sizes.length && (sizes.length !== 4 || sizes.some(value => !value || value.length > 120))) {
-    throw new Error('Enter four sizes as two positive numbers, for example 4 x 5.');
-  }
-  const sizeKeys = sizes.map(value => value?.split(' x ').map(Number).join(' x '));
-  if (new Set(sizeKeys).size !== sizes.length) throw new Error('Enter four different sizes.');
+  const enteredSizes = form.getAll('personalization_size').map(value => String(value).trim());
   const enteredPrices = form.getAll('personalization_price').map(value => String(value).trim());
-  const prices = enteredPrices.some(Boolean) ? enteredPrices.map(Number) : [];
+  const options = enteredSizes.map((size, index) => ({ size, price: enteredPrices[index] ?? '' }))
+    .filter(option => option.size || option.price);
+  const sizes = options.map(({ size }) => size.toLowerCase() === 'standard' ? 'Standard' : formatGiftSize(size));
+  if (sizes.length && (![1, 4].includes(sizes.length) || sizes.some(size => !size)
+      || (sizes.length > 1 && sizes.includes('Standard')))) {
+    throw new Error('Enter one Standard option, one measured size, or four distinct measured sizes.');
+  }
+  if (new Set(sizes.map(size => size?.split(' x ').map(Number).join(' x '))).size !== sizes.length) {
+    throw new Error('Enter different sizes.');
+  }
+  const prices = options.some(option => option.price) ? options.map(option => Number(option.price)) : [];
   const discounted = (price: number) => Math.round(price * (1 - d.discount_percent / 100) * 100) / 100;
-  if (prices.length && (sizes.length !== 4 || prices.length !== 4 || prices.some(price =>
+  if (prices.length && (prices.length !== sizes.length || prices.some(price =>
     !Number.isFinite(price) || price > 9999999999.99 || price <= 0 || discounted(price) <= 0))) {
-    throw new Error('Enter a positive price for each of the four sizes.');
+    throw new Error('Enter a positive price for each listed size.');
   }
   const basePrice = prices.length ? Math.min(...prices) : d.price;
   const preparation = String(form.get("gift_preparation_days") ?? "").trim();
@@ -72,8 +76,8 @@ async function validateGiftListing(db: NonNullable<Awaited<ReturnType<typeof ser
   if (!values.category_id || !values.published || values.archived) return;
   const { data: category, error } = await db.from('categories').select('slug').eq('id', values.category_id).single();
   if (error) throw new Error('Could not verify the selected category.');
-  if (customGiftTypes.some(gift => gift.slug === category?.slug) && (values.price <= 0 || !values.image_url || values.personalization_sizes.length !== 4 || values.personalization_prices.length !== 4)) {
-    throw new Error('Add a design photo and four sizes with their prices before publishing a personalized gift.');
+  if (customGiftTypes.some(gift => gift.slug === category?.slug) && (values.price <= 0 || !values.image_url || !values.personalization_sizes.length || values.personalization_prices.length !== values.personalization_sizes.length)) {
+    throw new Error('Add a design photo and one or four sizes with their prices before publishing a personalized gift.');
   }
 }
 

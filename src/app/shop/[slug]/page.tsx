@@ -107,7 +107,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         <h1>{painting.title === painting.slug ? painting.title.replaceAll('-', ' ').replace(/\b[a-z]/g, (letter: string) => letter.toUpperCase()) : painting.title}</h1>
         <p className="gift-product-intro">Made to order with your photo.</p>
         {(Number(painting.price) > 0 && painting.available
-          ? (painting.personalization_sizes?.length === 4
+          ? (painting.personalization_sizes?.length
             ? <GiftPersonalization item={{id:painting.id,slug:painting.slug,title:painting.title,price:Number(painting.price),image_url:painting.image_url}} sizes={painting.personalization_sizes} prices={painting.personalization_prices} originalPrices={painting.personalization_original_prices} originalPrice={painting.original_price} signedIn={!!giftUser} initialSize={giftQuery?.size} editKey={giftQuery?.edit} />
             : <p>Size options are being prepared for this design.</p>)
           : <p className="artwork-order-note">This design is currently unavailable.</p>)}
