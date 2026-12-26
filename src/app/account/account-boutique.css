@@ -1,0 +1,55 @@
+.account-boutique {
+  --account-paper:#faf4e8;--account-card:#fffbf4;--account-ink:#302219;--account-heading:#642816;--account-line:#c9a46a;
+  color:var(--account-ink);background:var(--account-paper);
+}
+html[data-theme=dark] .account-boutique {
+  --account-paper:#242330;--account-card:#302c29;--account-ink:#fff3e4;--account-heading:#ffd6ac;--account-line:#886c51;
+}
+body .account-boutique .account-header {
+  position:relative;isolation:isolate;overflow:hidden;padding:24px 20px!important;text-align:center;
+  background:radial-gradient(ellipse at center,#fff8ed,#efdbbb)!important;
+}
+body .account-boutique .account-header h1 {
+  max-width:none;margin:6px auto;color:#642816!important;
+  font:italic 650 clamp(32px,8vw,58px)/1.1 "Playfair Display Variable",Georgia,serif!important;
+}
+body .account-boutique .account-header :is(p,.eyebrow) {color:#542719!important}
+.account-boutique .account-header p::after {content:"";display:block;width:90px;margin:10px auto 0;border-bottom:2px solid #b6813d;border-radius:50%}
+.account-hero-left,.account-hero-right,.account-panel-leaf {position:absolute;z-index:-1;color:var(--account-line);pointer-events:none}
+.account-hero-left,.account-hero-right {top:0;width:clamp(65px,17vw,155px);opacity:.72}
+.account-hero-left {left:-9px;transform:scaleX(-1) rotate(-14deg)}
+.account-hero-right {right:-9px;transform:rotate(-14deg)}
+body .account-boutique .account-content {max-width:850px;padding:18px 13px 35px!important}
+.account-boutique-dashboard {display:grid;gap:13px}
+body .account-boutique :is(.account-panel,.account-boutique-profile,.account-boutique-referral,.account-boutique-preferences) {
+  min-width:0;padding:clamp(13px,3.5vw,24px);border:1px solid var(--account-line);
+  border-radius:14px;background:var(--account-card)!important;color:var(--account-ink);
+}
+.account-boutique-profile {display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
+.account-boutique-profile p {margin:4px 0}
+.account-boutique-emblem {display:grid;place-items:center;width:clamp(47px,12vw,86px);aspect-ratio:1;border-radius:50%;border:2px solid #c6a15b;background:#20351f;color:#f4a9b5}
+.account-boutique-dashboard h2 {margin:0 0 7px;color:var(--account-heading);font:650 clamp(19px,5vw,30px)/1.15 "Playfair Display Variable",Georgia,serif;overflow-wrap:anywhere}
+.account-boutique-profile .account-kicker {color:var(--account-heading);font-size:11px;letter-spacing:.11em}
+.account-boutique-shortcuts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.account-boutique-shortcuts a {display:flex;align-items:center;gap:6px;min-height:52px;padding:7px;border:1px solid var(--account-line);border-radius:10px;background:var(--account-card);color:var(--account-ink);font-size:clamp(12px,3.5vw,16px);font-weight:650}
+.account-boutique-shortcuts a[href="/wishlist"],.account-boutique-shortcuts a[href="/admin"] {grid-column:1/-1}
+.account-boutique-shortcuts svg {flex:none;color:var(--account-heading)}
+.account-boutique-shortcuts svg:last-child,.account-boutique-preferences .account-signout svg:last-child {margin-inline-start:auto}
+.account-boutique :is(.account-boutique-referral,.account-boutique-preferences) {position:relative;isolation:isolate;overflow:hidden}
+.account-panel-leaf {right:0;top:0;width:65px;height:70px;opacity:.55}
+.account-boutique-dashboard :is(.account-boutique-referral,.account-boutique-preferences) h2 {display:flex;align-items:center;gap:8px;padding-right:30px}
+.account-referral-share,.account-boutique-referral form {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px;margin-block:10px}
+.account-referral-share p {display:grid;margin:0;padding:6px 10px;border:1px dashed var(--account-line);border-radius:8px;overflow-wrap:anywhere}
+.account-boutique-referral button,.account-boutique .account-submit {min-height:44px;background:#20351f!important;color:#fff!important}
+.account-boutique-referral form .field {margin:0}
+.account-boutique-preferences aside {padding:0;background:transparent!important;border:0;box-shadow:none}
+.account-boutique-preferences aside label {display:flex;align-items:center;gap:8px;min-height:44px}
+.account-boutique-preferences input[type=checkbox] {accent-color:#20351f}
+.account-boutique-preferences .account-signout {display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:8px;border-top:1px solid var(--account-line);color:var(--account-heading)}
+@media(max-width:420px) {
+  .account-referral-share,.account-boutique-referral form {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:800px) {
+  body:has(.account-boutique) .craft-pink-ribbon {display:block!important;background:#19321c!important;color:#fff8e9!important;text-align:center;white-space:normal;font-size:clamp(9px,2.5vw,13px)!important}
+  body:has(.account-boutique) .mobile-commerce-dock a.mobile-dock-active {background:#20351f!important;color:#fff!important;border-radius:10px}
+}

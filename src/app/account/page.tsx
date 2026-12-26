@@ -2,6 +2,24 @@
 
 import { customRequestHref } from '@/lib/custom-gift-types';
 import Link from 'next/link';
+import { Brush, ChevronRight, Flower2, Heart, Image, LogOut, Package, Settings, Wallet } from 'lucide-react';
+import BotanicalLeafDecoration from '@/components/botanical-leaf-decoration';
+import './account-boutique.css';
+
+const shortcuts = [
+  { label: 'My Orders', href: '/account/orders', Icon: Package },
+  { label: 'Custom Requests', href: '/account/custom-orders', Icon: Brush },
+  { label: 'My Collection', href: '/account/collection', Icon: Image },
+  { label: 'Wallet', href: '/account/wallet', Icon: Wallet },
+  { label: 'My Wishlist', href: '/wishlist', Icon: Heart },
+];
+
+function maskedIdentity(value: string) {
+  const at = value.indexOf('@');
+  if (at >= 0) return value.slice(0, Math.min(3, at - 1)) + '*****' + value.slice(at);
+  return /^\+?\d+$/.test(value) ? '•••• ' + value.slice(-4) : value;
+}
+
 import ReferralRewards from '@/components/referral-rewards';
 import CartReminderSettings from '@/components/cart-reminder-settings';
 import { useEffect, useState } from 'react';
@@ -189,13 +207,26 @@ export default function Account() {
   function changeMode(next: Mode) { setMode(next); setOtpSent(false); setOtp(''); setIdentifier(''); setMessage(''); }
   function changeIntent(next: 'sign-in' | 'sign-up') { setIntent(next); setOtpSent(false); setOtp(''); setMessage(''); }
 
-  return <>
-    <div className="page-header account-header"><div className="eyebrow">YOUR ACCOUNT</div><h1>{signedInAs ? 'Welcome back' : 'Sign in to your account'}</h1><p>Access your orders and custom artwork requests.</p></div>
+  return <div className="account-boutique">
+    <div className="page-header account-header"><BotanicalLeafDecoration className="account-hero-left"/><BotanicalLeafDecoration className="account-hero-right"/><div className="eyebrow">YOUR ACCOUNT</div><h1>{signedInAs ? 'Welcome back' : 'Sign in to your account'}</h1><p>Access your orders and custom artwork requests.</p></div>
     <div className="content account-content">
-      {checking ? <div className="panel account-panel account-checking" role="status"><span className="loading-spinner" aria-hidden="true"/>Checking your account…</div> : signedInAs ? <div className="panel account-panel">
-        <p className="account-kicker">SIGNED IN AS</p><h2>{signedInAs.includes('@') ? <>{signedInAs.slice(0, signedInAs.indexOf('@'))}@<wbr />{signedInAs.slice(signedInAs.indexOf('@') + 1)}</> : signedInAs}</h2><p>View your purchases and follow your custom artwork.</p>
-        <ReferralRewards/><CartReminderSettings/><div className="account-actions"><Link className="button primary" href="/account/orders">My orders</Link><Link className="button outline" href="/account/wallet">CC Art Wallet</Link><Link className="button outline" href="/account/custom-orders">Custom requests</Link><Link className="button outline" href="/account/collection">My art collection</Link><Link className="button outline" href="/account/preferences">Update preferences</Link>{admin && <Link className="button outline" href="/admin">Admin dashboard</Link>}</div>
-        <button className="account-signout" type="button" onClick={signOut} disabled={busy}>{busy ? 'Signing out…' : 'Sign out'}</button>
+      {checking ? <div className="panel account-panel account-checking" role="status"><span className="loading-spinner" aria-hidden="true"/>Checking your account…</div> : signedInAs ? <div className="account-boutique-dashboard">
+        <section className="account-boutique-profile panel">
+          <span className="account-boutique-emblem"><Flower2 size={36} aria-hidden="true"/></span>
+          <div><p className="account-kicker">SIGNED IN AS</p><h2>{maskedIdentity(signedInAs)}</h2><p>View your purchases and follow your custom artwork.</p></div>
+        </section>
+        <nav className="account-boutique-shortcuts" aria-label="Account shortcuts">
+          {shortcuts.map(({ label, href, Icon }) => <Link key={href} href={href}><Icon size={22} aria-hidden="true"/><span>{label}</span><ChevronRight size={17} aria-hidden="true"/></Link>)}
+          {admin && <Link href="/admin"><Settings size={22} aria-hidden="true"/><span>Admin dashboard</span><ChevronRight size={17} aria-hidden="true"/></Link>}
+        </nav>
+        <ReferralRewards/>
+        <section className="account-boutique-preferences panel">
+          <BotanicalLeafDecoration className="account-panel-leaf"/>
+          <h2><Settings size={22} aria-hidden="true"/> Preferences</h2>
+          <CartReminderSettings/>
+          <Link className="text-link" href="/account/preferences">Update preferences</Link>
+          <button className="account-signout" type="button" onClick={signOut} disabled={busy}><LogOut size={19} aria-hidden="true"/>{busy ? 'Signing out…' : 'Sign out'}<ChevronRight size={17} aria-hidden="true"/></button>
+        </section>
       </div> : <div className="panel account-panel">
         <div className="account-methods"><button type="button" className={mode === 'email' ? 'selected' : ''} disabled={busy} aria-pressed={mode === 'email'} onClick={() => changeMode('email')}>Email code</button><button type="button" className={mode === 'phone' ? 'selected' : ''} disabled={busy} aria-pressed={mode === 'phone'} onClick={() => changeMode('phone')}>Mobile code</button></div>
         <h2>{otpSent ? 'Enter your code' : intent === 'sign-up' ? 'Create your account' : 'Welcome back'}</h2>
@@ -217,6 +248,6 @@ export default function Account() {
       </div>}
       <p role="status" className="account-message">{message}</p>
     </div>
-  </>;
+  </div>;
 }
 
