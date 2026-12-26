@@ -1,5 +1,6 @@
 'use client';
 import Image from 'next/image';
+import { GIFT_PACKING_FEE, readGiftPacking, saveGiftPacking } from '@/lib/gift-packing';
 import { LockKeyhole, MapPin, ShieldCheck, ShoppingBag, TicketPercent, Truck, UserRound, Wallet } from 'lucide-react';
 
 
@@ -54,7 +55,13 @@ export default function CheckoutForm({ identity, wallet }: { identity: { name: s
   const [orderTotal, setOrderTotal] = useState(0);
   const [deliveryQuote, setDeliveryQuote] = useState<{priced:boolean;zone?:string;fee?:number;estimated_days?:number;pin?:string}|null>(null);
   const [quotingDelivery, setQuotingDelivery] = useState(false);
-  const [giftWrap, setGiftWrap] = useState(false);
+  const [packing, setPacking] = useState(readGiftPacking);
+  const giftWrap = packing.enabled;
+  const packingFee = giftWrap ? GIFT_PACKING_FEE : 0;
+  function updatePacking(enabled: boolean, message: string) {
+    setPacking({ enabled, message });
+    saveGiftPacking(enabled, message);
+  }
   const [promotion, setPromotion] = useState<{code:string;title:string;discount:number}|null>(null);
 
 
@@ -100,7 +107,7 @@ export default function CheckoutForm({ identity, wallet }: { identity: { name: s
 
         p_gift_wrap: form.get('gift_wrap') === 'on',
 
-        p_gift_message: String(form.get('gift_message') || '').trim(),
+        p_gift_message: giftWrap ? packing.message.trim() : '',
 
         p_items: items.map(item => ({ product_id: item.id, quantity: item.quantity, expected_unit_price: item.price, personalization_size: item.personalization?.size, personalization_photo: item.personalization?.photo })),
         p_promo_code: promotion?.code || null,
@@ -171,12 +178,12 @@ export default function CheckoutForm({ identity, wallet }: { identity: { name: s
   const total = items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
 
   const deliveryFee = deliveryQuote?.priced ? (total >= FREE_DELIVERY_MINIMUM ? 0 : Number(deliveryQuote.fee ?? 0)) : null;
-  const estimatedTotal = Math.max(0, total - (promotion?.discount ?? 0)) + (deliveryFee ?? 0);
+  const estimatedTotal = Math.max(0, total - (promotion?.discount ?? 0)) + (deliveryFee ?? 0) + packingFee;
 
   const eligiblePaise = Math.round((total - (promotion?.discount ?? 0)) * 100);
   const creditLimit = Math.max(0, Math.min(wallet?.credit ?? 0, eligiblePaise - points * 10 - 1));
   const credit = applyMaximumCredit ? creditLimit : Math.round(Number(creditInput) * 100);
-  const cashEstimate = Math.max(0, eligiblePaise - credit - points * 10) / 100 + (deliveryFee ?? 0);
+  const cashEstimate = Math.max(0, eligiblePaise - credit - points * 10) / 100 + (deliveryFee ?? 0) + packingFee;
 
   const money = (value: number) => '₹' + value.toLocaleString('en-IN', { maximumFractionDigits: 2 });
   const rewards = (credit + points * 10) / 100;
@@ -262,8 +269,7 @@ export default function CheckoutForm({ identity, wallet }: { identity: { name: s
     </section>
     <section className="checkout-boutique-card">
     <h2><Truck size={22}/>Delivery and Updates</h2>
-    <fieldset className="gift-options"><legend>Delivery preferences</legend><label className="field">Preferred delivery date (optional)<input type="date" name="scheduled_delivery_date" min={new Date().toISOString().slice(0,10)}/></label><label><input type="checkbox" name="whatsapp_opt_in"/> Send order and packaging updates on WhatsApp</label></fieldset><fieldset className="gift-options"><legend>Make it a gift</legend><label><input type="checkbox" name="gift_wrap" checked={giftWrap} onChange={event=>setGiftWrap(event.target.checked)}/> Request gift wrapping</label><p className="muted">The studio will confirm wrapping availability and any charge before payment.</p><label><input type="checkbox" name="handwritten_note"/> Handwrite the message on a studio card</label><label><input type="checkbox" name="hide_price_in_package"/> Keep prices out of the package</label><label className="field">Personal message (optional)<textarea name="gift_message" maxLength={500} rows={3} placeholder="A little note for someone special…"/></label></fieldset>
-    {giftWrap && <p className="muted">Any gift wrapping charge will be confirmed separately.</p>}
+    <fieldset className="gift-options"><legend>Delivery preferences</legend><label className="field">Preferred delivery date (optional)<input type="date" name="scheduled_delivery_date" min={new Date().toISOString().slice(0,10)}/></label><label><input type="checkbox" name="whatsapp_opt_in"/> Send order and packaging updates on WhatsApp</label></fieldset><fieldset className="gift-options"><legend>Make it a gift</legend><label><input type="checkbox" name="gift_wrap" checked={giftWrap} onChange={event=>updatePacking(event.target.checked, packing.message)}/> Pack all items together in one gift wrap · ₹{GIFT_PACKING_FEE}</label><label><input type="checkbox" name="handwritten_note"/> Handwrite the message on a studio card</label><label><input type="checkbox" name="hide_price_in_package"/> Keep prices out of the package</label>{giftWrap && <label className="field">Personal message (optional)<textarea name="gift_message" maxLength={500} rows={3} value={packing.message} onChange={event => updatePacking(true, event.target.value)} placeholder="A little note for someone special…"/></label>}</fieldset>
     </section>
 
     {error && <p role="alert" className="error">{error}</p>}
@@ -298,6 +304,7 @@ export default function CheckoutForm({ identity, wallet }: { identity: { name: s
       {promotion && <div className="checkout-review-total checkout-discount-row"><span>{promotion.code} discount</span><strong>−{money(promotion.discount)}</strong></div>}
       {rewards > 0 && <div className="checkout-review-total"><span>Wallet rewards</span><strong>−{money(rewards)}</strong></div>}
       <div className="checkout-review-total" aria-live="polite"><span>Shipping</span><strong>{quotingDelivery ? 'Checking…' : deliveryFee === null ? 'To be confirmed' : deliveryFee === 0 ? 'Free' : money(deliveryFee)}</strong></div>
+      {giftWrap && <div className="checkout-review-total"><span>Gift packing</span><strong>{money(packingFee)}</strong></div>}
       <div className="checkout-review-total checkout-boutique-total"><span>{deliveryFee === null ? 'Payable before delivery' : 'Total payable'}</span><strong>{money(rewards > 0 ? cashEstimate : estimatedTotal)}</strong></div>
     </section>
     <section className="checkout-boutique-card">

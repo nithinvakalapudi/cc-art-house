@@ -17,16 +17,10 @@ export default function StoreMotion() {
         if (!entry.isIntersecting) return;
         observer.unobserve(entry.target);
         const element = entry.target as HTMLElement;
-        const isCard = element.matches('.flow-product-card,.home-gallery-card,.craft-category,.craft-promise-grid > div,.panel,.studio-contact-card');
-        const siblings = element.parentElement ? [...element.parentElement.children].filter(item => item.matches(selector)) : [];
-        const order = Math.max(0, siblings.indexOf(element)) % 5;
-        const animation = element.animate(isCard ? [
-          { opacity: .18, transform: 'translateY(28px) scale(.975)', filter: 'blur(5px)' },
-          { opacity: 1, transform: 'translateY(0) scale(1)', filter: 'blur(0)' },
-        ] : [
-          { opacity: .25, transform: 'translateY(24px)', clipPath: 'inset(0 0 18% 0)' },
-          { opacity: 1, transform: 'translateY(0)', clipPath: 'inset(0 0 0 0)' },
-        ], { duration: isCard ? 720 : 620, delay: isCard ? order * 80 : 0, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'both' });
+        const animation = element.animate([
+          { opacity: .85, transform: 'translateY(4px)' },
+          { opacity: 1, transform: 'translateY(0)' },
+        ], { duration: 250, easing: 'ease-out' });
         animations.add(animation);
         animation.onfinish = () => animations.delete(animation);
       });

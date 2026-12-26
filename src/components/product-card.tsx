@@ -9,20 +9,21 @@ import BotanicalLeafDecoration from './botanical-leaf-decoration';
 import { discountPercent, priceLabel, type Product } from '@/lib/data';
 
 export default function ProductCard({product, shop = false, review, gift}:{product:Product; shop?:boolean; gift?:string; review?:{ rating:number; count:number }}){
+  const title = product.title === product.slug ? product.title.replace(/(^|-)([a-z])/g, (_, separator, letter) => (separator ? " " : "") + letter.toUpperCase()) : product.title;
   const price = Number(product.price);
   const available = product.available && (Boolean(gift) || product.stock_quantity !== 0);
   const discount = price > 0 ? discountPercent(product) : 0;
   return <Card.Root className="flow-product-card" size="sm">
-    <ProductCardGallery product={product}/>
+    <ProductCardGallery product={{...product, title}}/>
     <span className="product-handmade-mark"><Leaf size={14} aria-hidden="true"/> Handmade</span>
     <WishlistButton id={product.id} compact/>
-    <Card.Header><HStack gap={2} justify="between" align="start"><Card.Title as="h3"><Link href={`/shop/${product.slug}`}>{product.title}</Link></Card.Title><ArrowUpRight size={18} aria-hidden="true"/></HStack><Card.Description>{product.medium||(gift ? 'Personalized gift' : 'Original artwork')} · {!available ? 'Sold out' : price === 0 ? 'Ask about availability' : gift ? 'Made to order' : product.stock_quantity == null ? 'Available' : product.stock_quantity === 1 ? 'One available' : product.stock_quantity + ' available'}</Card.Description></Card.Header>
-    <Card.Content><BotanicalLeafDecoration className="product-botanical-decoration"/>{shop && product.dimensions && <p className="shop-card-detail">{product.dimensions}</p>}{shop && review && <Link className="shop-card-detail" href={`/shop/${product.slug}#artwork-reviews`}>★ {review.rating.toFixed(1)} · {review.count} {review.count === 1 ? "review" : "reviews"}</Link>}{shop && !available && <Link className="text-link product-commission-link" href="/custom-art">Commission similar artwork</Link>}<div className="product-price-stack">{discount>0&&<span className="product-original-price">{priceLabel(product.original_price!)}</span>}<div className="product-current-price"><span className="flow-product-price">{priceLabel(product.price)}</span>{discount>0&&<span className="product-discount-badge">{discount}% OFF</span>}</div></div>
+    <Card.Header><HStack gap={2} justify="between" align="start"><Card.Title as="h3"><Link href={`/shop/${product.slug}`}>{title}</Link></Card.Title><ArrowUpRight size={18} aria-hidden="true"/></HStack><Card.Description>{product.medium||(gift ? 'Personalized gift' : 'Original artwork')} · {!available ? 'Sold out' : price === 0 ? 'Ask about availability' : gift ? 'Made to order' : product.stock_quantity == null ? 'Available' : product.stock_quantity === 1 ? 'One available' : product.stock_quantity + ' available'}</Card.Description></Card.Header>
+    <Card.Content><BotanicalLeafDecoration className="product-botanical-decoration"/>{shop && product.dimensions && <p className="shop-card-detail">{product.dimensions}</p>}{shop && review && <Link className="shop-card-detail" href={`/shop/${product.slug}#artwork-reviews`}>★ {review.rating.toFixed(1)} · {review.count} {review.count === 1 ? "review" : "reviews"}</Link>}<div className="product-price-stack">{discount>0&&<span className="product-original-price">{priceLabel(product.original_price!)}</span>}<div className="product-current-price"><span className="flow-product-price">{priceLabel(product.price)}</span>{discount>0&&<span className="product-discount-badge">{discount}% OFF</span>}</div></div>
       {shop && <div className="shop-card-actions">
         {!available
-          ? <button type="button" className="button outline" disabled>Sold out</button>
+          ? <Link className="button outline" href="/custom-art#request">Request Similar Artwork</Link>
           : gift ? <Link className="button outline" href={`/shop/${product.slug}`}>View design</Link> : Number(product.price) > 0
-            ? <AddToCartButton className="button primary" item={{id:product.id,slug:product.slug,title:product.title,price:Number(product.price),image_url:product.image_url}} />
+            ? <AddToCartButton className="button primary" item={{id:product.id,slug:product.slug,title,price:Number(product.price),image_url:product.image_url}} />
             : <Link className="button outline" href="/contact">Enquire about this artwork</Link>}
       </div>}
     </Card.Content>

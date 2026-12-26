@@ -17,7 +17,7 @@ export async function deliverCartReminders() {
       const { data: current, error: readError } = await db.from('cart_reminders').select('enabled,ready,item_count,email_sent_at').eq('user_id', row.user_id).eq('cart_changed_at', row.cart_changed_at).maybeSingle();
       if (readError) throw readError;
       if (!current?.enabled || !current.ready || !current.item_count || current.email_sent_at) continue;
-      await mail.sendMail({ from, to: row.email, subject: 'Your CC Art Works favourites are waiting', text: 'You asked us to remind you about the items in your cart. Return to https://cc-art-works.netlify.app/cart whenever you are ready. You can disable reminders in your account preferences.' });
+      await mail.sendMail({ from, to: row.email, subject: 'Your CC Art Works favourites are waiting', text: 'You asked us to remind you about the items in your cart. Return to https://cc-art-house.netlify.app/cart whenever you are ready. You can disable reminders in your account preferences.' });
       const { error: saveError } = await db.from('cart_reminders').update({ email_sent_at: new Date().toISOString() }).eq('user_id', row.user_id).eq('cart_changed_at', row.cart_changed_at);
       if (saveError) throw saveError;
       sent++;

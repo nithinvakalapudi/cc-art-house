@@ -17,11 +17,9 @@ function PendingNavigation() {
   const [message, setMessage] = useState('');
 
   useEffect(() => {
-    let delay: ReturnType<typeof setTimeout>;
     let expiry: ReturnType<typeof setTimeout>;
 
     function reset() {
-      clearTimeout(delay);
       clearTimeout(expiry);
       setMessage('');
     }
@@ -36,14 +34,13 @@ function PendingNavigation() {
       reset();
       const artwork = /^\/(shop|product)\/[^/]+/.test(url.pathname);
       const pendingMessage = artwork ? 'Unveiling the masterpiece…' : messages[url.pathname] || 'Loading CC Art Works…';
-      delay = setTimeout(() => setMessage(pendingMessage), 300);
+      setMessage(pendingMessage);
       expiry = setTimeout(reset, 15000);
     }
 
     document.addEventListener('click', handleClick);
     window.addEventListener('popstate', reset);
     return () => {
-      clearTimeout(delay);
       clearTimeout(expiry);
       document.removeEventListener('click', handleClick);
       window.removeEventListener('popstate', reset);

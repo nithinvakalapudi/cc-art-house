@@ -53,7 +53,7 @@ export default async function AdminOrderDetail({ params, searchParams }: { param
         {order.delivery_notes && <p><strong>Instructions:</strong> {order.delivery_notes}</p>}
         {order.scheduled_delivery_date && <p><strong>Preferred date:</strong> {new Date(order.scheduled_delivery_date).toLocaleDateString('en-IN')}</p>}
         <h3>Gift experience</h3>
-        <p>{order.gift_wrap ? 'Gift wrapping requested' : 'No gift wrapping requested'}{order.handwritten_note ? ' · Handwritten card' : ''}{order.hide_price_in_package ? ' · Hide prices' : ''}</p>
+        <p>{order.gift_wrap ? Number(order.gift_packing_fee) > 0 ? 'Pack all items together in one gift wrap' : 'Gift wrapping requested' : 'No gift wrapping requested'}{order.handwritten_note ? ' · Handwritten card' : ''}{order.hide_price_in_package ? ' · Hide prices' : ''}</p>
         {order.gift_message && <p><strong>Gift message:</strong> {order.gift_message}</p>}
       </section>
 
@@ -82,6 +82,7 @@ export default async function AdminOrderDetail({ params, searchParams }: { param
       {items?.filter(item => item.personalization_photo).map(item => <GiftFulfillment key={item.id} itemId={item.id} orderId={id} admin canEdit={canWrite} closed={['cancelled','shipped','delivered'].includes(order.status)} />)}
       <div className="cart-summary-row"><span>Artwork subtotal</span><strong>{money(order.subtotal)}</strong></div>
       {Number(order.discount_amount) > 0 && <div className="cart-summary-row"><span>Promotion {order.promotion_code && `(${order.promotion_code})`}</span><strong>−{money(order.discount_amount)}</strong></div>}
+      {Number(order.gift_packing_fee) > 0 && <div className="cart-summary-row"><span>Gift packing</span><strong>{money(order.gift_packing_fee)}</strong></div>}
       <div className="cart-summary-row"><span>Delivery</span><strong>{order.delivery_priced ? money(order.delivery_fee) : 'To be confirmed'}</strong></div>
       {(order.wallet_applied_paise || order.loyalty_applied_points) ? <div className="cart-summary-row">
         <span>Cash to collect after wallet rewards</span>

@@ -32,6 +32,7 @@ import "./storefront-luxury.css";
 import "./mobile-boutique.css";
 import "./mobile-shop.css";
 import "./cart-boutique.css";
+import "./botanical-dark.css";
 import "./storefront-footer.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -47,7 +48,17 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const settings = await getSiteSettings();
   const mobileLinks=[[settings.home_label,'/'],[settings.nav_shop_label,'/shop'],...(settingOn(settings.show_gallery)?[[settings.nav_gallery_label,'/gallery']]:[]),...(settingOn(settings.show_style_finder)?[[settings.nav_style_label,'/style-finder']]:[]),[settings.nav_custom_label,'/custom-art'],...(settingOn(settings.show_about)?[[settings.nav_about_label,'/about']]:[]),...(settingOn(settings.show_contact)?[[settings.nav_contact_label,'/contact']]:[]),['Wishlist','/wishlist']];
   return (
-    <html lang="en" data-brick-appearance="light" data-scroll-behavior="smooth">
+    <html suppressHydrationWarning lang="en" data-brick-appearance="light" data-scroll-behavior="smooth">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `(() => {
+          let saved;
+          try { saved = localStorage.getItem('art-house-theme'); } catch {}
+          const dark = saved === 'dark' || (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        })();` }} />
+        <link rel="preload" as="image" href="/cc-loading-emblem.webp" media="(prefers-reduced-motion: no-preference)" />
+        <link rel="preload" as="image" href="/cc-loading-emblem-static.webp" media="(prefers-reduced-motion: reduce)" />
+      </head>
       <body>
         <LanguageProvider><CartProvider>
         <RecoveryRedirect />

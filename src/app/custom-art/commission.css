@@ -1,0 +1,39 @@
+.commission-page {--commission-ink:var(--retail-ink,#302219);--commission-paper:var(--retail-paper,#faf6ef);--commission-line:var(--retail-line,#ddc9a8);background:var(--commission-paper);color:var(--commission-ink)}
+.commission-page :is(h1,h2,h3,h4) {color:inherit;font-family:"Playfair Display Variable",Georgia,serif}
+.commission-hero {max-width:900px;margin:auto;text-align:center}
+.commission-hero img {display:block;width:100%;height:auto;aspect-ratio:2.05;object-fit:cover}
+.commission-hero > div {padding:14px 16px 0}
+.commission-hero h1 {font-size:clamp(29px,7vw,53px);line-height:1.13;margin:0}
+.commission-hero p {margin:5px 0 12px}
+.commission-primary {display:flex;justify-content:center;align-items:center;gap:10px;width:100%;min-height:49px;padding:8px 12px;border:1px solid #153720;border-radius:7px;color:#fff8eb!important;background:#203f28;text-align:center;font:600 clamp(16px,4.5vw,23px) "Playfair Display Variable",Georgia,serif}
+.commission-primary svg {flex:none}
+.commission-page :is(.custom-journey,.commission-examples,.custom-request-section) {max-width:900px;margin-inline:auto;padding:18px 16px!important}
+.commission-page .custom-journey {background:transparent}
+.commission-page .custom-journey .craft-section-inner {padding:0!important}
+.commission-timeline {list-style:none;position:relative;margin:10px 0 0;padding:0;display:grid;gap:12px}
+.commission-timeline::before {content:"";position:absolute;left:20px;top:20px;bottom:36px;border-left:1px solid #a57227}
+.commission-timeline li {position:relative;display:grid;grid-template-columns:42px minmax(0,1fr);gap:12px}
+.commission-timeline li > span,.commission-progress li > span {display:grid;place-items:center;background:var(--commission-paper);border:1px solid #ad7b2d;border-radius:50%;width:42px;height:42px}
+.commission-timeline :is(h3,p),.commission-review-row :is(h4,p) {margin:0;overflow-wrap:anywhere}
+.commission-page .commission-example-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.commission-page .commission-example-grid figure {min-width:0;margin:0;padding:5px;border:1px solid var(--commission-line);border-radius:10px}
+.commission-page .commission-example-grid img {display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;border-radius:6px}
+.commission-page .commission-example-grid figcaption {font-size:clamp(11px,3vw,15px);text-align:center;padding:4px 0}
+.commission-form [hidden] {display:none!important}
+.commission-progress {list-style:none;display:flex;justify-content:space-between;gap:5px;padding:0 0 9px;margin:0;border-bottom:1px solid var(--commission-line)}
+.commission-progress li {display:flex;align-items:center;gap:4px;font-size:clamp(10px,3vw,14px)}
+.commission-progress li > span {width:24px;height:24px;flex:none}
+.commission-progress [aria-current] > span,.commission-progress li:has(svg) > span {background:#203f28;color:white}
+.commission-page .custom-form-card {border:1px solid var(--commission-line);padding:12px;border-radius:10px;min-width:0}
+.commission-page .custom-form-card-heading > span {display:grid;place-items:center;border:1px solid #ad7b2d;border-radius:50%;width:38px;height:38px;flex:none}
+.commission-page .custom-form-card :is(input,textarea,select):not([type=file]) {min-width:0;max-width:100%;font-size:16px}
+.commission-page .custom-upload-box {padding:16px 8px;display:grid;justify-items:center;text-align:center}
+.commission-review-row {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;border:1px solid var(--commission-line);border-radius:10px;padding:9px;margin-block:8px}
+.commission-review-row button {display:flex;align-items:center;min-height:44px;background:transparent;color:inherit;border:0}
+.commission-form .custom-quote-note {position:relative;isolation:isolate;overflow:hidden;background:#173721;color:#fff8e8}
+.commission-form .custom-quote-note :is(h3,p,span,li) {color:inherit}
+.commission-review-leaf {position:absolute;right:-10px;bottom:0;width:100px;opacity:.4;color:#e7b859;z-index:-1}
+.commission-back {width:100%;min-height:44px}
+@media(max-width:600px) {
+  .commission-page .custom-form-card .form-grid {grid-template-columns:minmax(0,1fr)}
+}

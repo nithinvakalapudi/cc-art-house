@@ -1,0 +1,92 @@
+html[data-theme=dark] {
+  color-scheme:dark;
+  --bot-paper:#151E17;--bot-header:#1D2B20;--bot-card:#26382A;--bot-elevated:#2C3D2F;--bot-input:#1B271E;
+  --bot-action:#38553B;--bot-hover:#45694A;--bot-gold:#D4B477;--bot-gold-hover:#E4C58A;
+  --bot-ink:#F5EBDD;--bot-secondary:#C0C7B8;--bot-muted:#A5B0A0;--bot-leaf:#C9A46A;
+  --bot-border:#48533F;--bot-subtle:#354638;--bot-control:#78836F;
+  --bot-terracotta:#C36D50;--bot-heart:#E58A73;--bot-discount:#A53620;
+  --bot-success:#9DCE9F;--bot-warning:#E8C477;--bot-error:#FF9B8F;--bot-overlay:rgb(0 0 0 / .65);--bot-footer:#101A13;
+  background:var(--bot-paper);
+}
+html[data-theme=dark] body:not(:has(.admin-layout)) {
+  --retail-paper:var(--bot-paper);--retail-surface:var(--bot-card);--retail-ink:var(--bot-ink);
+  --retail-muted:var(--bot-secondary);--retail-accent:var(--bot-gold);--retail-gold:var(--bot-leaf);--retail-line:var(--bot-border);
+  --studio-paper:var(--bot-paper);--studio-surface:var(--bot-card);--studio-subtle:var(--bot-header);
+  --studio-ink:var(--bot-ink);--studio-muted:var(--bot-secondary);--studio-action:var(--bot-action);
+  --studio-on-action:var(--bot-ink);--studio-link:var(--bot-gold);--studio-focus:var(--bot-gold);--studio-line:var(--bot-border);
+  --atelier-paper:var(--bot-paper);--atelier-surface:var(--bot-card);--atelier-ink:var(--bot-ink);
+  --atelier-muted:var(--bot-secondary);--atelier-line:var(--bot-border);--atelier-accent:var(--bot-gold);
+  --boutique-paper:var(--bot-paper);--boutique-ink:var(--bot-ink);--boutique-accent:var(--bot-gold);
+  --boutique-sand:var(--bot-border);--boutique-warm:var(--bot-gold);
+  --shop-paper:var(--bot-paper);--shop-card:var(--bot-card);--shop-ink:var(--bot-ink);
+  --shop-muted:var(--bot-secondary);--shop-title:var(--bot-ink);--shop-forest:var(--bot-action);
+  --shop-gold:var(--bot-gold);--shop-line:var(--bot-border);
+  background:var(--bot-paper);color:var(--bot-ink);font-family:"DM Sans Variable",system-ui,sans-serif;
+}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(.cart-boutique,.checkout-boutique,.account-boutique) {
+  --cart-panel:var(--bot-card);--cart-ink:var(--bot-ink);--cart-heading:var(--bot-ink);--cart-border:var(--bot-border);--cart-muted:var(--bot-secondary);
+  --checkout-paper:var(--bot-paper);--checkout-card:var(--bot-card);--checkout-ink:var(--bot-ink);
+  --checkout-heading:var(--bot-ink);--checkout-line:var(--bot-border);--checkout-total:var(--bot-elevated);
+  --account-paper:var(--bot-paper);--account-card:var(--bot-card);--account-ink:var(--bot-ink);
+  --account-heading:var(--bot-ink);--account-line:var(--bot-border);
+}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(.craft-header,.craft-contact-strip,.mobile-commerce-dock,.mobile-nav-dialog,.mobile-nav-sheet,.mobile-shop-filter-sheet[open],.page-header,.shop-intro,.studio-page-hero,.shop-mobile-hero,.wishlist-boutique-hero,.checkout-boutique-hero,.account-boutique .account-header) {
+  background:var(--bot-header)!important;color:var(--bot-ink)!important;border-color:var(--bot-border);
+}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(.craft-pink-ribbon,.checkout-boutique,.account-boutique,.cart-boutique,.wishlist-boutique,.shop-collection-page,.commission-page,.custom-journey,.home-faq,.craft-story) {
+  background:var(--bot-paper)!important;color:var(--bot-ink)!important;
+}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(.craft-brand,.craft-header-icons a,.craft-header-icons button,.craft-nav a,.shop-mobile-hero h1,.account-boutique .account-header h1,.account-boutique .account-header p) {color:var(--bot-ink)!important}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(.mobile-brand-emblem,.craft-eyebrow,.account-boutique .account-header .eyebrow,.wishlist-hero-heart,.cart-line-actions .cart-remove) {color:var(--bot-gold)!important}
+html[data-theme=dark] body:not(:has(.admin-layout)) .craft-footer.boutique-footer {--footer-ivory:var(--bot-ink);--footer-gold:var(--bot-gold);background:var(--bot-footer)!important}
+html[data-theme=dark] body:not(:has(.admin-layout)) .mobile-commerce-dock a {background:transparent!important;color:var(--bot-secondary)!important;border-color:transparent!important}
+html[data-theme=dark] body:not(:has(.admin-layout)) .mobile-commerce-dock a.mobile-dock-active {background:transparent!important;color:var(--bot-gold)!important}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(.panel,.flow-product-card,.empty-card,.shop-empty,.checkout-boutique .checkout-boutique-card,.custom-form-card,.contact-form-wrap,.checkout-payment-note,.cookie-banner,.search-panel,.site-overlay [role=dialog],.gift-frame-dialog,.artwork-buy-bar,.gift-mobile-purchase,.guest-delivery-quote,.discovery-bundle,.discovery-welcome,.account-boutique-shortcuts a,.account-methods,.account-referral-share p) {
+  background:var(--bot-card)!important;color:var(--bot-ink)!important;border-color:var(--bot-border)!important;box-shadow:none;
+}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(.flow-product-card,.checkout-boutique,.account-boutique,.custom-form-card,.search-panel,.cookie-banner,.empty-card) :is(h2,h3,h4,.brick-card-title a,label) {color:var(--bot-ink)!important}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(.muted,.brick-card-description,.product-original-price,.account-boutique-profile p,.shop-result-heading span) {color:var(--bot-secondary)!important}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(.flow-product-card .flow-product-price,.artwork-price,.cart-line-price strong,.cart-summary-total,.checkout-boutique-total,.product-botanical-decoration,.shop-hero-leaves,.wishlist-hero-leaves,.account-panel-leaf,.checkout-leaves-left,.checkout-leaves-right) {color:var(--bot-gold)!important}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(.button.primary,.craft-button,.commission-primary,.mobile-boutique-actions .mobile-boutique-button,.mobile-shop-filter-sheet button[type=submit],.account-boutique-referral button) {
+  background:var(--bot-action)!important;color:var(--bot-ink)!important;border-color:var(--bot-control)!important;
+}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(.button.primary,.craft-button,.commission-primary):hover {background:var(--bot-hover)!important}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(.cart-checkout-button,.checkout-boutique-submit,.wishlist-boutique-empty .button,.artwork-buy-bar .craft-button,.mobile-boutique-hero .mobile-boutique-button,.craft-hero .craft-button,.mobile-shop-filter-sheet button[type=submit],.shop-category-pills a[aria-current=page],.account-methods button.selected) {
+  background:var(--bot-gold)!important;color:var(--bot-paper)!important;border-color:var(--bot-gold)!important;
+}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(.button.outline,.craft-outline-button,.mobile-boutique-actions .mobile-boutique-outline,.shop-category-pills a:not([aria-current]),.shop-mobile-toolbar :is(button,label),.cart-coupon-link) {
+  background:var(--bot-header)!important;color:var(--bot-ink)!important;border-color:var(--bot-control)!important;
+}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(.wishlist-button,.flow-product-card .wishlist-icon-button) {
+  background:var(--bot-header)!important;color:var(--bot-ink)!important;border-color:var(--bot-gold)!important;min-width:44px;min-height:44px;
+}
+html[data-theme=dark] body:not(:has(.admin-layout)) .wishlist-button[aria-pressed=true] {color:var(--bot-heart)!important}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(.product-discount-badge,.product-handmade-mark,.cart-count-link>span,.wishlist-count-link>span) {background:var(--bot-discount)!important;color:white!important}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea) {
+  background-color:var(--bot-input)!important;color:var(--bot-ink)!important;border-color:var(--bot-control)!important;
+}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(input,textarea)::placeholder {color:var(--bot-muted)!important;opacity:1}
+html[data-theme=dark] body:not(:has(.admin-layout)) input:autofill {box-shadow:0 0 0 50px var(--bot-input) inset;-webkit-text-fill-color:var(--bot-ink)}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(input,textarea,select) {accent-color:var(--bot-gold)}
+html[data-theme=dark] body:not(:has(.admin-layout)) :focus-visible {outline:2px solid var(--bot-gold)!important;outline-offset:2px}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(dialog::backdrop,.site-overlay) {background:var(--bot-overlay)}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(.form-feedback.error,.custom-form-error,.error) {color:var(--bot-error)!important;background:var(--bot-input)}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(.checkout-success,.custom-form-success,.checkout-coupon-message.success) {background:var(--bot-card);color:var(--bot-success)}
+html[data-theme=dark] body:not(:has(.admin-layout)) .storefront-skeleton span {background:var(--bot-subtle)}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(.mobile-boutique-trust svg,.craft-promise svg) {color:var(--bot-gold)}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(.mobile-boutique-collections li a,.craft-category) {background-color:var(--bot-card);border-color:var(--bot-border)}
+html[data-theme=dark] body:not(:has(.admin-layout)) .mobile-boutique-collections strong {background:var(--bot-header);color:var(--bot-ink)}
+html[data-theme=dark] body:not(:has(.admin-layout)) .account-boutique .account-signout {color:var(--bot-error)!important}
+html[data-theme=dark] body:not(:has(.admin-layout)) .mobile-boutique-hero::before {
+  background:linear-gradient(90deg,var(--bot-paper) 0%,var(--bot-paper) 42%,transparent 61%);
+}
+html[data-theme=dark] body:not(:has(.admin-layout)) .mobile-boutique-hero-copy :is(h1,p) {color:var(--bot-ink)}
+html[data-theme=dark] body:not(:has(.admin-layout)) .mobile-boutique-hero-copy :is(em,span) {color:var(--bot-gold)}
+html[data-theme=dark] body:not(:has(.admin-layout)) .mobile-boutique-hero-copy p {max-width:90%}
+html[data-theme=dark] body:not(:has(.admin-layout)) .craft-hero-copy {
+  background:linear-gradient(90deg,var(--bot-paper) 85%,transparent)!important;
+}
+html[data-theme=dark] body:not(:has(.admin-layout)) .craft-hero-copy :is(h1,p) {color:var(--bot-ink)!important}
+html[data-theme=dark] body:not(:has(.admin-layout)) .craft-hero-copy em {color:var(--bot-gold)!important}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(.shop-mobile-hero,.wishlist-boutique-hero)::after {opacity:.32}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(.cart-line-actions .cart-remove,.account-boutique .account-signout) {color:var(--bot-heart)!important}

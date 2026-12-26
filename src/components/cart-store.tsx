@@ -1,6 +1,7 @@
 'use client';
 import Image from 'next/image';
 import { createBrowserClient } from '@supabase/ssr';
+import { GIFT_PACKING_FEE, readGiftPacking, saveGiftPacking } from '@/lib/gift-packing';
 import CartGiftPhoto from './cart-gift-photo';
 
 import Link from 'next/link';
@@ -88,7 +89,7 @@ export function useCart(): CartContextValue {
     publishCart(cartSnapshot.map(row => cartLineKey(row) === key ? { ...item, quantity: row.quantity } : row));
     return true;
   }, []);
-  const clear = useCallback(() => publishCart([]), []);
+  const clear = useCallback(() => { publishCart([]); saveGiftPacking(false, ''); }, []);
   return useMemo(() => ({ items, add, replace, remove, clear }), [items, add, replace, remove, clear]);
 }
 
@@ -107,6 +108,12 @@ const cartMoney = (value: number) => '₹' + value.toLocaleString('en-IN', { max
 export function CartContents({ catalogue, delivery }: { catalogue: CartCatalogueEntry[]; delivery: React.ReactNode }) {
   const router = useRouter();
   const { items, remove } = useCart();
+  const [packing, setPacking] = useState(readGiftPacking);
+  const packingFee = packing.enabled ? GIFT_PACKING_FEE : 0;
+  function updatePacking(enabled: boolean, message: string) {
+    setPacking({ enabled, message });
+    saveGiftPacking(enabled, message);
+  }
   const count = items.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
   function checkout(coupon = false) {
@@ -147,12 +154,18 @@ export function CartContents({ catalogue, delivery }: { catalogue: CartCatalogue
         })}</section>
         <div className="cart-boutique-order">
           <button type="button" className="cart-coupon-link" onClick={() => checkout(true)}><TicketPercent size={21}/> Apply Coupon <ChevronRight size={18}/></button>
+          <fieldset className="cart-summary">
+            <legend>Make it a gift</legend>
+            <label><input type="checkbox" checked={packing.enabled} onChange={event => updatePacking(event.target.checked, packing.message)}/> Pack all items together in one gift wrap · ₹{GIFT_PACKING_FEE}</label>
+            {packing.enabled && <label className="field">Gift message (optional)<textarea rows={3} maxLength={500} value={packing.message} onChange={event => updatePacking(true, event.target.value)}/></label>}
+          </fieldset>
           <aside className="cart-summary">
             <BotanicalLeafDecoration className="cart-summary-leaves"/>
             <h2>Order Summary</h2>
             <div className="cart-summary-row"><span>Subtotal ({count} {count === 1 ? 'item' : 'items'})</span><strong>{cartMoney(subtotal)}</strong></div>
             <div className="cart-summary-row"><span>Shipping</span><span>Calculated at checkout</span></div>
-            <div className="cart-summary-row cart-summary-total"><strong>Estimated total</strong><strong>{cartMoney(subtotal)}</strong></div>
+            {packingFee > 0 && <div className="cart-summary-row"><span>Gift packing</span><strong>{cartMoney(packingFee)}</strong></div>}
+            <div className="cart-summary-row cart-summary-total"><strong>Estimated total</strong><strong>{cartMoney(subtotal + packingFee)}</strong></div>
           </aside>
           <button type="button" className="button primary cart-checkout-button" onClick={() => checkout()}><LockKeyhole size={18}/> Proceed to Checkout <ArrowRight size={18}/></button>
           <p className="cart-secure-note"><ShieldCheck size={17}/> Secure checkout · Pay on delivery</p>

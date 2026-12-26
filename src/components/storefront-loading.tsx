@@ -3,7 +3,7 @@ import Image from 'next/image';
 export function LoadingEmblem() {
   return <picture className="cc-loading-emblem">
     <source media="(prefers-reduced-motion: reduce)" srcSet="/cc-loading-emblem-static.webp" />
-    <Image src="/cc-loading-emblem.gif" alt="" width={507} height={336} unoptimized />
+    <Image src="/cc-loading-emblem.webp" alt="" width={304} height={201} unoptimized loading="eager" fetchPriority="high" />
   </picture>;
 }
 

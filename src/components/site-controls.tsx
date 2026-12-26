@@ -29,7 +29,7 @@ export default function SiteControls({ showContact = true }: { showContact?: boo
   }
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem(themeKey) === 'dark' ? 'dark' : 'light';
+    const savedTheme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
     // Hydrate browser-only preferences after the server render.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setTheme(savedTheme);
@@ -67,7 +67,7 @@ export default function SiteControls({ showContact = true }: { showContact?: boo
     const next = theme === 'light' ? 'dark' : 'light';
     setTheme(next);
     document.documentElement.dataset.theme = next;
-    localStorage.setItem(themeKey, next);
+    try { localStorage.setItem(themeKey, next); } catch { /* The toggle still works without storage. */ }
   }
 
   return <>
