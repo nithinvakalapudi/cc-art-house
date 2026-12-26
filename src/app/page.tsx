@@ -2,7 +2,7 @@ import MobileBoutique from '@/components/mobile-boutique';
 import { WelcomeWallet, ShoppingDiscovery } from '@/components/shopping-discovery';
 import { RecentlyViewed, CartReminder } from '@/components/shopping-return';
 import { CustomArtworkBanner, GiftBanner, HomeCategories } from "@/components/home-boutique";
-import { storefrontCategories } from '@/lib/custom-gift-types';
+import { customGiftTypes } from '@/lib/custom-gift-types';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, PackageCheck, Palette, Gift, Brush } from 'lucide-react';
@@ -41,7 +41,15 @@ export default async function Home() {
     .order('created_at', { ascending: false }).limit(3);
   const reviewResult = reviewQuery ? await withPublicDataTimeout(Promise.resolve(reviewQuery), 1000, null) : null;
   const reviews = reviewResult?.data ?? [];
-  const featured = [...products].sort((a, b) => Number(b.featured) - Number(a.featured) || Number(b.available) - Number(a.available)).slice(0, 6);
+  const giftSlugs = new Set(customGiftTypes.map(gift => gift.slug));
+  const categorySlugs = new Map(categories.map(category => [category.id, category.slug]));
+  const featured = products.map(product => {
+    const slug = categorySlugs.get(product.category_id ?? '');
+    return { product, gift: slug && giftSlugs.has(slug) ? slug : undefined };
+  })
+    .filter(({ product, gift }) => product.available && (gift || product.stock_quantity !== 0))
+    .sort((a, b) => Number(b.product.featured) - Number(a.product.featured))
+    .slice(0, 6);
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }} />
     <MobileBoutique products={products} categories={categories} />
@@ -72,7 +80,7 @@ export default async function Home() {
       <div className="craft-section-inner">
         <div className="craft-centered-heading"><span className="craft-eyebrow">FROM OUR STUDIO</span><h2><span className="featured-desktop-title">{settings.featured_title === "Paintings to fall in love with" ? "Featured Artworks" : settings.featured_title}</span><span className="featured-mobile-title">Paintings to fall in love with</span></h2><p>{settings.featured_description}</p></div>
         {error && <p className="craft-catalogue-note" role="status">The catalogue is taking a moment to load. You can still explore custom artwork.</p>}
-        {products.length ? <div className="craft-product-grid">{featured.map(product => <ProductCard key={product.id} product={product} shop gift={storefrontCategories.find(category=>category.slug===categories.find(c=>c.id===product.category_id)?.slug && !["custom-paintings","traditional-art"].includes(category.slug))?.slug}/>)}</div> : <div className="craft-empty-art"><span aria-hidden="true">✳</span><div><h3>New art is on its way</h3><p>Original paintings will appear here when they are published.</p><Link href="/custom-art">Request a custom painting <ArrowRight size={17}/></Link></div></div>}
+        {featured.length ? <div className="craft-product-grid">{featured.map(({ product, gift }) => <ProductCard key={product.id} product={product} shop gift={gift}/>)}</div> : <div className="craft-empty-art"><span aria-hidden="true">✳</span><div><h3>New art is on its way</h3><p>Check back for available artwork and gifts.</p><Link href="/custom-art">Request a custom painting <ArrowRight size={17}/></Link></div></div>}
         <div className="craft-section-action"><Link className="craft-outline-button" href="/shop">Explore all paintings <ArrowRight size={17}/></Link></div>
       </div>
     </section>
