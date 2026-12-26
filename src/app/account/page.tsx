@@ -14,9 +14,7 @@ const shortcuts = [
   { label: 'My Wishlist', href: '/wishlist', Icon: Heart },
 ];
 
-function maskedIdentity(value: string) {
-  const at = value.indexOf('@');
-  if (at >= 0) return value.slice(0, Math.min(3, at - 1)) + '*****' + value.slice(at);
+function displayIdentity(value: string) {
   return /^\+?\d+$/.test(value) ? '•••• ' + value.slice(-4) : value;
 }
 
@@ -213,7 +211,7 @@ export default function Account() {
       {checking ? <div className="panel account-panel account-checking" role="status"><span className="loading-spinner" aria-hidden="true"/>Checking your account…</div> : signedInAs ? <div className="account-boutique-dashboard">
         <section className="account-boutique-profile panel">
           <span className="account-boutique-emblem"><Flower2 size={36} aria-hidden="true"/></span>
-          <div><p className="account-kicker">SIGNED IN AS</p><h2>{maskedIdentity(signedInAs)}</h2><p>View your purchases and follow your custom artwork.</p></div>
+          <div><p className="account-kicker">SIGNED IN AS</p><h2>{displayIdentity(signedInAs)}</h2><p>View your purchases and follow your custom artwork.</p></div>
         </section>
         <nav className="account-boutique-shortcuts" aria-label="Account shortcuts">
           {shortcuts.map(({ label, href, Icon }) => <Link key={href} href={href}><Icon size={22} aria-hidden="true"/><span>{label}</span><ChevronRight size={17} aria-hidden="true"/></Link>)}

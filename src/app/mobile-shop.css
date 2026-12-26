@@ -4,20 +4,13 @@
 .wishlist-count-link > span { position:absolute;top:2px;right:0;min-width:16px;height:16px;padding:0 3px;border-radius:99px;display:grid;place-items:center;background:#A53620;color:#fff;font:700 10px system-ui }
 
 @media (max-width:800px) {
-  body:has(:is(.shop-collection-page,.wishlist-boutique)) {
+  html:not([data-theme=dark]) body:has(:is(.shop-collection-page,.wishlist-boutique)) {
     --shop-paper:#FAF6EF;--shop-card:#FFFBF4;--shop-ink:#302219;--shop-muted:#796858;
     --shop-title:#542719;--shop-forest:#20351F;--shop-gold:#C9A46A;--shop-line:#E4D2B5;
     --boutique-paper:var(--shop-paper);--boutique-ink:var(--shop-ink);--boutique-sand:var(--shop-line);
     --retail-paper:var(--shop-paper);--retail-surface:var(--shop-card);--retail-ink:var(--shop-ink);
     --retail-muted:var(--shop-muted);--retail-line:var(--shop-line);--retail-accent:var(--shop-forest);
     background:var(--shop-paper);font-family:"DM Sans Variable",system-ui,sans-serif;
-  }
-  html[data-theme=dark] body:has(:is(.shop-collection-page,.wishlist-boutique)) {
-    --shop-paper:#252323;--shop-card:#302c29;--shop-ink:#faf0e4;--shop-muted:#d3bda8;
-    --shop-title:#ffd6ac;--shop-line:#665345;--retail-accent:#d9e6cb;
-    --boutique-paper:var(--shop-paper);--boutique-ink:var(--shop-ink);--boutique-sand:var(--shop-line);
-    --retail-paper:var(--shop-paper);--retail-surface:var(--shop-card);--retail-ink:var(--shop-ink);
-    --retail-muted:var(--shop-muted);--retail-line:var(--shop-line);
   }
   body:has(:is(.shop-collection-page,.wishlist-boutique)):not(:has(.admin-layout)) .craft-pink-ribbon {
     display:flex;background:#19321C!important;color:#fff8e9!important;

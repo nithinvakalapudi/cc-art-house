@@ -22,7 +22,7 @@ body .boutique-footer .boutique-footer-social a {
   border:1px solid var(--footer-gold);border-radius:50%;
 }
 .boutique-footer-group {border-top:1px solid #edbf697d}
-.boutique-footer-group:last-child {border-bottom:1px solid #edbf697d}
+.boutique-footer-column:last-child .boutique-footer-group {border-bottom:1px solid #edbf697d}
 .boutique-footer-group summary {
   list-style:none;display:flex;align-items:center;gap:10px;min-height:50px;padding:9px 6px;cursor:pointer;
   font:600 clamp(17px,4.8vw,25px)/1.15 "Playfair Display Variable",Georgia,serif;

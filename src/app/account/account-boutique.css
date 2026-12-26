@@ -2,9 +2,6 @@
   --account-paper:#faf4e8;--account-card:#fffbf4;--account-ink:#302219;--account-heading:#642816;--account-line:#c9a46a;
   color:var(--account-ink);background:var(--account-paper);
 }
-html[data-theme=dark] .account-boutique {
-  --account-paper:#242330;--account-card:#302c29;--account-ink:#fff3e4;--account-heading:#ffd6ac;--account-line:#886c51;
-}
 body .account-boutique .account-header {
   position:relative;isolation:isolate;overflow:hidden;padding:24px 20px!important;text-align:center;
   background:radial-gradient(ellipse at center,#fff8ed,#efdbbb)!important;

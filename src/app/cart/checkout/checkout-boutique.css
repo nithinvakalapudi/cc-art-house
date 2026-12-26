@@ -3,10 +3,6 @@
   --checkout-heading:#542719;--checkout-line:#d8b684;--checkout-total:#f6e5cb;
   background:var(--checkout-paper);color:var(--checkout-ink);
 }
-html[data-theme=dark] .checkout-boutique {
-  --checkout-paper:#242330;--checkout-card:#302c29;--checkout-ink:#faf0e4;
-  --checkout-heading:#ffd6ac;--checkout-line:#82684e;--checkout-total:#48392e;
-}
 .checkout-boutique-hero {
   position:relative;isolation:isolate;overflow:hidden;text-align:center;padding:17px 25px 21px;
   background:radial-gradient(ellipse at center,#fff8ee,#efdbbc);color:#542719;

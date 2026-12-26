@@ -37,11 +37,11 @@ html[data-theme=dark] body:not(:has(.admin-layout)) :is(.craft-pink-ribbon,.chec
   background:var(--bot-paper)!important;color:var(--bot-ink)!important;
 }
 html[data-theme=dark] body:not(:has(.admin-layout)) :is(.craft-brand,.craft-header-icons a,.craft-header-icons button,.craft-nav a,.shop-mobile-hero h1,.account-boutique .account-header h1,.account-boutique .account-header p) {color:var(--bot-ink)!important}
-html[data-theme=dark] body:not(:has(.admin-layout)) :is(.mobile-brand-emblem,.craft-eyebrow,.account-boutique .account-header .eyebrow,.wishlist-hero-heart,.cart-line-actions .cart-remove) {color:var(--bot-gold)!important}
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(.craft-eyebrow,.account-boutique .account-header .eyebrow,.wishlist-hero-heart,.cart-line-actions .cart-remove) {color:var(--bot-gold)!important}
 html[data-theme=dark] body:not(:has(.admin-layout)) .craft-footer.boutique-footer {--footer-ivory:var(--bot-ink);--footer-gold:var(--bot-gold);background:var(--bot-footer)!important}
 html[data-theme=dark] body:not(:has(.admin-layout)) .mobile-commerce-dock a {background:transparent!important;color:var(--bot-secondary)!important;border-color:transparent!important}
 html[data-theme=dark] body:not(:has(.admin-layout)) .mobile-commerce-dock a.mobile-dock-active {background:transparent!important;color:var(--bot-gold)!important}
-html[data-theme=dark] body:not(:has(.admin-layout)) :is(.panel,.flow-product-card,.empty-card,.shop-empty,.checkout-boutique .checkout-boutique-card,.custom-form-card,.contact-form-wrap,.checkout-payment-note,.cookie-banner,.search-panel,.site-overlay [role=dialog],.gift-frame-dialog,.artwork-buy-bar,.gift-mobile-purchase,.guest-delivery-quote,.discovery-bundle,.discovery-welcome,.account-boutique-shortcuts a,.account-methods,.account-referral-share p) {
+html[data-theme=dark] body:not(:has(.admin-layout)) :is(.panel,.flow-product-card,.empty-card,.shop-empty,.checkout-boutique .checkout-boutique-card,.custom-form-card,.contact-form-wrap,.checkout-payment-note,.checkout-pickup-note,.cart-gift-wrap,.cookie-banner,.search-panel,.site-overlay [role=dialog],.gift-frame-dialog,.artwork-buy-bar,.gift-mobile-purchase,.guest-delivery-quote,.discovery-bundle,.discovery-welcome,.account-boutique-shortcuts a,.account-methods,.account-referral-share p,.wishlist-boutique-empty) {
   background:var(--bot-card)!important;color:var(--bot-ink)!important;border-color:var(--bot-border)!important;box-shadow:none;
 }
 html[data-theme=dark] body:not(:has(.admin-layout)) :is(.flow-product-card,.checkout-boutique,.account-boutique,.custom-form-card,.search-panel,.cookie-banner,.empty-card) :is(h2,h3,h4,.brick-card-title a,label) {color:var(--bot-ink)!important}

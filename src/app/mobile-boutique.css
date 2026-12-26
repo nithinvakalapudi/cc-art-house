@@ -1,4 +1,3 @@
-.mobile-brand-emblem { display:none }
 .mobile-boutique,.featured-mobile-title,.mobile-shop-filter-trigger { display:none }
 .mobile-shop-filter-sheet:not([open]) { display:none }
 
@@ -61,7 +60,6 @@
   body:not(:has(.admin-layout)) .cookie-banner { bottom:calc(var(--boutique-dock) + 8px) }
   body:not(:has(.admin-layout)) .craft-brand { display:flex;align-items:center;gap:5px }
   .craft-brand .craft-brand-name { color:inherit }
-  .mobile-brand-emblem { display:block;flex:none;width:clamp(17px,5vw,30px);color:var(--boutique-warm);stroke-width:1.45 }
   body:not(:has(.admin-layout)) .craft-brand-block .mobile-menu-button { width:30px!important;min-width:30px!important }
   body:not(:has(.admin-layout)) :is(.page-header h1,.shop-intro h1,.artwork-detail h1,.account-content h2,.cart-summary h2,.home-gallery-poster-copy h2) {
     font-family:"Playfair Display Variable",Georgia,serif;

@@ -1,3 +1,4 @@
+import ProductAvailabilityBadge from './product-availability-badge';
 import { AddToCartButton } from './cart-store';
 import { WishlistButton } from './wishlist';
 import Link from 'next/link';
@@ -17,7 +18,7 @@ export default function ProductCard({product, shop = false, review, gift}:{produ
     <ProductCardGallery product={{...product, title}}/>
     <span className="product-handmade-mark"><Leaf size={14} aria-hidden="true"/> Handmade</span>
     <WishlistButton id={product.id} compact/>
-    <Card.Header><HStack gap={2} justify="between" align="start"><Card.Title as="h3"><Link href={`/shop/${product.slug}`}>{title}</Link></Card.Title><ArrowUpRight size={18} aria-hidden="true"/></HStack><Card.Description>{product.medium||(gift ? 'Personalized gift' : 'Original artwork')} · {!available ? 'Sold out' : price === 0 ? 'Ask about availability' : gift ? 'Made to order' : product.stock_quantity == null ? 'Available' : product.stock_quantity === 1 ? 'One available' : product.stock_quantity + ' available'}</Card.Description></Card.Header>
+    <Card.Header><HStack gap={2} justify="between" align="start"><Card.Title as="h3"><Link href={`/shop/${product.slug}`}>{title}</Link></Card.Title><ArrowUpRight size={18} aria-hidden="true"/></HStack><Card.Description>{product.medium||(gift ? 'Personalized gift' : 'Original artwork')}</Card.Description><ProductAvailabilityBadge available={available} stock={product.stock_quantity} madeToOrder={Boolean(gift)} onRequest={price === 0}/></Card.Header>
     <Card.Content><BotanicalLeafDecoration className="product-botanical-decoration"/>{shop && product.dimensions && <p className="shop-card-detail">{product.dimensions}</p>}{shop && review && <Link className="shop-card-detail" href={`/shop/${product.slug}#artwork-reviews`}>★ {review.rating.toFixed(1)} · {review.count} {review.count === 1 ? "review" : "reviews"}</Link>}<div className="product-price-stack">{discount>0&&<span className="product-original-price">{priceLabel(product.original_price!)}</span>}<div className="product-current-price"><span className="flow-product-price">{priceLabel(product.price)}</span>{discount>0&&<span className="product-discount-badge">{discount}% OFF</span>}</div></div>
       {shop && <div className="shop-card-actions">
         {!available

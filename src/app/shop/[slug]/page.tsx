@@ -1,3 +1,4 @@
+import ProductAvailabilityBadge from '@/components/product-availability-badge';
 import { RecordViewed, RecentlyViewed } from '@/components/shopping-return';
 import GiftDeliveryEstimate from '@/components/gift-delivery-estimate';
 import { currentUser, serverDb } from '@/lib/supabase-server';
@@ -134,12 +135,12 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     <RecentlyViewed/><Suspense fallback={null}><RelatedPaintings id={painting.id} categoryId={painting.category_id}/></Suspense>
   </div>;
   return <>
-    <RecordViewed slug={painting.slug} title={painting.title}/><div className="artwork-breadcrumb"><Link href="/shop">Paintings</Link><span aria-hidden="true">/</span><span>{painting.title}</span></div>
+    <RecordViewed slug={painting.slug} title={painting.title}/><div className="artwork-breadcrumb"><Link href="/shop">Shop</Link><span aria-hidden="true">/</span><span>{painting.title}</span></div>
     <div className="artwork-detail">
       <ArtworkGallery images={images} title={painting.title} />
       <div className="artwork-detail-copy">
         <span className="craft-eyebrow">ORIGINAL ARTWORK</span><h1>{painting.title}</h1><div className="artwork-price-row">{discount>0&&<s aria-label={`Original price ${priceLabel(painting.original_price)}`}>{priceLabel(painting.original_price)}</s>}<p className="artwork-price">{priceLabel(painting.price)}</p>{discount>0&&<span>{discount}% OFF</span>}</div>
-        <p className={`artwork-availability ${painting.available && painting.stock_quantity !== 0 ? '' : 'sold'}`}>{Number(painting.price) === 0 ? 'Please ask the studio to confirm availability' : painting.available && painting.stock_quantity !== 0 ? 'Available' : 'Sold'}</p>
+        <ProductAvailabilityBadge available={painting.available && painting.stock_quantity !== 0} stock={painting.stock_quantity} onRequest={Number(painting.price) === 0}/>
         {painting.description && <div className="artwork-story"><h2>The story behind the piece</h2><p>{painting.description}</p>{painting.inspiration&&<p><strong>Artist’s inspiration:</strong> {painting.inspiration}</p>}</div>}
         <dl className="artwork-facts">
           {painting.medium&&<div><dt>Medium and materials</dt><dd>{painting.medium}</dd></div>}{painting.dimensions&&<div><dt>Dimensions</dt><dd>{painting.dimensions}</dd></div>}{painting.creation_hours&&<div><dt>Time to create</dt><dd>{painting.creation_hours} hours</dd></div>}
@@ -148,7 +149,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         </dl>
         {artistSource&&<p className="artwork-source"><a href={artistSource.source} target="_blank" rel="noopener noreferrer">See the original artist post ↗</a></p>}
         {painting.artist_video_url&&<a className="button outline artist-video-link" href={painting.artist_video_url} target="_blank" rel="noopener noreferrer">Watch the artist’s studio message ↗</a>}
-        {Number(painting.price)>0&&painting.available&&painting.stock_quantity!==0?<div className="artwork-buy-bar"><div className="artwork-buy-summary"><strong>{priceLabel(painting.price)}</strong><small>Available</small></div><AddToCartButton item={{id:painting.id,slug:painting.slug,title:painting.title,price:Number(painting.price),image_url:painting.image_url}}/></div>:<p className="artwork-order-note">{Number(painting.price)===0?'This painting is available by custom quote. ':'This painting has been sold. '}<Link href="/custom-art">Request a similar artwork <ArrowRight size={15}/></Link></p>}
+        {Number(painting.price)>0&&painting.available&&painting.stock_quantity!==0?<div className="artwork-buy-bar"><div className="artwork-buy-summary"><strong>{priceLabel(painting.price)}</strong></div><AddToCartButton item={{id:painting.id,slug:painting.slug,title:painting.title,price:Number(painting.price),image_url:painting.image_url}}/></div>:<p className="artwork-order-note">{Number(painting.price)===0?'This painting is available by custom quote. ':'This painting has been sold. '}<Link href="/custom-art">Request a similar artwork <ArrowRight size={15}/></Link></p>}
         <WishlistButton id={painting.id}/><PremiumArtworkActions productId={painting.id}/><p className="artwork-order-note">Pay on delivery. Enter your PIN at checkout for a delivery estimate. Contact the studio to confirm framing, packaging, or dispatch timing for this piece.</p>
       </div>
     </div>

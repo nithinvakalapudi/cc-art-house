@@ -19,7 +19,7 @@ export default async function CheckoutPage() {
   const db = await serverDb();
   if (!db) return <><div className="page-header"><h1>Delivery details</h1></div><div className="content"><div className="notice">Checkout is temporarily unavailable. Please try again shortly.</div><Link className="text-link" href="/cart">Back to cart</Link></div></>;
   const { data } = await db.auth.getUser();
-  if (!data.user) return <div className="checkout-boutique"><CheckoutHero/><div className="content checkout-content"><div className="checkout-login panel checkout-boutique-card"><h2>Sign in to place your order</h2><p>Sign in or create an account to continue. Weâ€™ll bring you back to checkout.</p><Link className="button primary" href="/account?returnTo=checkout">Continue to sign in</Link><Link className="text-link" href="/cart">Back to cart</Link></div></div></div>;
+  if (!data.user) return <div className="checkout-boutique"><CheckoutHero/><div className="content checkout-content"><div className="checkout-login panel checkout-boutique-card"><h2>Sign in to place your order</h2><p>Sign in or create an account to continue. You’ll return to checkout after signing in.</p><Link className="button primary" href="/account?returnTo=checkout">Continue to sign in</Link><Link className="text-link" href="/cart">Back to cart</Link></div></div></div>;
   await db.rpc('claim_wallet_welcome_credit');
   const { data: wallet } = await db.rpc('wallet_summary', { p_user: data.user.id });
   const identity = { name: String(data.user.user_metadata?.full_name || ''), email: data.user.email || '' };

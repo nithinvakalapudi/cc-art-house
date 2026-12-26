@@ -12,7 +12,7 @@ import {Container} from '@flowstack-ui/brick/container';
 import {EmptyState} from '@flowstack-ui/brick/empty-state';
 import {Grid} from '@flowstack-ui/brick/grid';
 import {VStack} from '@flowstack-ui/brick/stack';
-import {Eyebrow,Heading,Paragraph} from '@flowstack-ui/brick/text';
+import {Heading,Paragraph} from '@flowstack-ui/brick/text';
 import {Section} from '@flowstack-ui/brick/section';
 import { customGiftTypes } from '@/lib/custom-gift-types';
 import ProductCard from '@/components/product-card';
@@ -76,8 +76,8 @@ export default async function Shop({searchParams}:{searchParams:Promise<{categor
     : undefined;
   return <div className="shop-collection-page">
     {query && !error && <ShopSearchActivity term={query} noResults={!shown.length} />}
-    <section className="shop-mobile-hero"><BotanicalLeafDecoration className="shop-hero-leaves"/><h1>Shop Collection</h1><p>Discover our handmade artworks,<br/> devotional art and personalized creations.</p></section>
-    <Section spacing="lg" className="shop-intro"><Container><VStack gap={3}><Eyebrow tone="accent">THE COLLECTION</Eyebrow><Heading level={1} variant="display-md">{settings.shop_title}</Heading><Paragraph variant="body-lg" tone="secondary">{settings.shop_description}</Paragraph></VStack></Container></Section>
+    <section className="shop-mobile-hero"><BotanicalLeafDecoration className="shop-hero-leaves"/><h1>{settings.shop_title}</h1><p>Discover our handmade artworks,<br/> devotional art and personalized creations.</p></section>
+    <Section spacing="lg" className="shop-intro"><Container><VStack gap={3}><BotanicalLeafDecoration className="shop-hero-leaves"/><Heading level={1} variant="display-md">{settings.shop_title}</Heading><Paragraph variant="body-lg" tone="secondary">{settings.shop_description}</Paragraph></VStack></Container></Section>
     <Section spacing="lg" className="shop-catalogue"><Container><VStack gap={7}>{offer && <aside className="shop-featured-offer" aria-label="Featured offer"><div><strong>{offer.title}</strong><p>Use <b>{offer.code}</b> at checkout{offer.first_order_only ? " on your first order" : ""}.</p></div><CopyButton value={offer.code} label="Copy code" /></aside>}<ShopCategoryPills params={params}/><ShopFilters key={JSON.stringify(params)} params={params}/>
       {error&&<AlertRoot status="info" variant="soft" role="status"><AlertContent><AlertTitle>The catalogue is taking a moment to load</AlertTitle><AlertDescription>Please try again shortly, or explore custom artwork in the meantime.</AlertDescription></AlertContent></AlertRoot>}
       <div id="shop-results" className="shop-result-heading"><Heading level={2} variant="title-sm">{category?.label ?? occasion?.label ?? (filtered ? 'Matching items' : 'All artwork and gifts')}</Heading><span>{shown.length} {shown.length===1?'Artwork':'Artworks'} Found</span></div>

@@ -11,10 +11,10 @@ function imageKey(image: string) {
 
 export function selectMuseumArtworks(products: Product[]): GalleryArtwork[] {
   const catalogue = products.flatMap<GalleryArtwork>(product => product.image_url ? [{
-    id: product.id, slug: product.slug, title: product.title, artist: 'CC Art Works',
+    id: product.id, slug: product.slug, title: product.title === product.slug ? product.title.replaceAll('-', ' ').replace(/\b[a-z]/g, letter => letter.toUpperCase()) : product.title, artist: 'CC Art Works',
     description: product.description || 'Original handmade artwork',
     medium: product.medium || 'Hand-painted original', dimensions: product.dimensions || 'Ask the studio',
-    price: Number(product.price), available: product.available, image: product.image_url, purchasable: true,
+    price: Number(product.price), available: product.available && product.stock_quantity !== 0, image: product.image_url, purchasable: true,
   }] : []);
   const archive = artistGallery.map<GalleryArtwork>((art, index) => ({
     id: `archive-${index}`, title: art.title, artist: 'CC Art Works', description: art.alt,

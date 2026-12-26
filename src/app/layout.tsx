@@ -2,7 +2,6 @@ import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/playfair-display";
 import "@fontsource-variable/playfair-display/wght-italic.css";
-import { Flower2 } from "lucide-react";
 import {LanguageProvider,LocalText} from '@/components/language-provider';
 import NavigationFeedback from '@/components/navigation-feedback';
 import MobileMenu from '@/components/mobile-menu';
@@ -33,6 +32,8 @@ import "./mobile-boutique.css";
 import "./mobile-shop.css";
 import "./cart-boutique.css";
 import "./botanical-dark.css";
+import "./storefront-refinements.css";
+import Lotus from "@/components/brand-lotus";
 import "./storefront-footer.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -71,7 +72,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <div className="craft-brand-block">
               <MobileMenu brand={settings.site_name} links={mobileLinks} />
               <div className="craft-brand-copy">
-                <Link className="craft-brand" href="/"><Flower2 className="mobile-brand-emblem" aria-hidden="true"/><span className="craft-brand-name">{settings.site_name}<span>.</span></span></Link>
+                <Link className="craft-brand" href="/"><Lotus className="brand-lotus"/><span className="craft-brand-name">{settings.site_name}<span>.</span></span></Link>
                 <p className="craft-tagline">{settings.site_tagline}</p>
               </div>
             </div>
