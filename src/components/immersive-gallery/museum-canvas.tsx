@@ -1,8 +1,11 @@
 'use client';
 
-import { Component, Suspense, type ReactNode, type RefObject } from 'react';
+import { Component, Suspense, useMemo, type ReactNode, type RefObject } from 'react';
 import { Canvas } from '@react-three/fiber';
-import GalleryScene, { type WalkInput } from './gallery-scene';
+import type { WalkInput } from './gallery-scene';
+import MuseumCamera from './museum-camera';
+import MuseumRooms from './museum-rooms';
+import { EYE_HEIGHT, museumLayout } from './museum-layout';
 import type { GalleryArtwork } from './immersive-gallery';
 
 class RendererBoundary extends Component<{ fail: () => void; children: ReactNode }, { failed: boolean }> {
@@ -27,20 +30,20 @@ export default function MuseumCanvas({ artworks, walk, stop, cameraReset, free, 
   fail: () => void;
   select: (index: number) => void;
 }) {
+  const layout = useMemo(() => museumLayout(artworks), [artworks]);
   return <RendererBoundary fail={fail}>
     <Canvas dpr={low ? .8 : [1, 1.25]}
       frameloop={free && !blocked ? "always" : "demand"}
-      camera={{ position: [0, 1.72, 9], fov: low ? 58 : 54, near: .1, far: 65 }}
+      camera={{ position: [0, EYE_HEIGHT, 7.4], fov: 53, near: .1, far: 65 }}
       gl={{ antialias: !low, failIfMajorPerformanceCaveat: false, powerPreference: 'default' }}
       onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', event => {
         event.preventDefault();
         fail();
       }, { once: true })}>
       <Suspense fallback={null}>
-        <GalleryScene artworks={artworks} compactMuseum cameraReset={cameraReset} targetStop={stop} focusedStop={stop} manual={free}
-          walkInput={walk} paused={blocked} mobileQuality={low} atmosphere="day"
-          reducedMotion={reducedMotion} transitionDuration={1.8} onReady={ready}
-          onMoving={onMoving} onArrive={onArrive} onSelect={select}/>
+        <MuseumRooms layout={layout} selected={stop} onSelect={select} onReady={ready}/>
+        <MuseumCamera layout={layout} stop={stop} reset={cameraReset} free={free} paused={blocked}
+          reduced={reducedMotion} input={walk} onMoving={onMoving} onArrive={onArrive}/>
       </Suspense>
     </Canvas>
   </RendererBoundary>;

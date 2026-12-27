@@ -211,11 +211,11 @@ export default function ImmersiveGallery({ artworks, autoAdvanceMs }: { artworks
       drag.current = { x: e.clientX, y: e.clientY };
     }} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
       <MuseumCanvas cameraReset={cameraReset} artworks={artworks} walk={walk} stop={index} free={mode === 'free' && ready}
-        blocked={detailsOpen || helpOpen || hidden} onMoving={setMoving} onArrive={setArrived} reducedMotion={reduced} low={low} ready={markReady} fail={recover} select={openDetails}/>
+        blocked={detailsOpen || helpOpen || hidden || (mode === 'tour' && paused)} onMoving={setMoving} onArrive={setArrived} reducedMotion={reduced} low={low} ready={markReady} fail={recover} select={openDetails}/>
       <div className="museum-stage-toolbar" onPointerDown={event => event.stopPropagation()}>
         <select aria-label="Jump to exhibition" value={current?.exhibition || ''} onChange={event => {
           setExhibition(event.target.value as Exhibition);
-          setPaused(true);
+          setPaused(false);
           if (mode === 'free') resetCamera(value => value + 1);
         }}>
           {exhibitions.filter(item => artworks.some(art => art.exhibition === item)).map(item => <option key={item} value={item}>{item}</option>)}
@@ -260,7 +260,7 @@ export default function ImmersiveGallery({ artworks, autoAdvanceMs }: { artworks
         <button aria-pressed={mode === 'free'} onClick={() => enter('free')}><Compass size={17}/> Free Explore</button>
         <button aria-pressed={mode === 'collection'} onClick={() => enter('collection')}><Grid2X2 size={17}/> Gallery View</button>
       </div>
-      {mode === 'tour' && !reduced && index < artworks.length - 1 && <button onClick={() => setPaused(value => !value)}>{paused ? 'Resume' : 'Pause'}</button>}
+      {mode === 'tour' && !reduced && (navigating || index < artworks.length - 1) && <button onClick={() => setPaused(value => !value)}>{paused ? 'Resume' : 'Pause'}</button>}
       <div className="museum-steps">
         {mode === 'free' && <button aria-label="Reset view" onClick={() => { setPaused(false); resetCamera(value => value + 1); }}><RotateCcw size={17}/></button>}
         <button disabled={!roomItems.length} aria-label="Previous artwork" onClick={() => { setPaused(false); step(-1); }}><ArrowLeft size={18}/></button>
