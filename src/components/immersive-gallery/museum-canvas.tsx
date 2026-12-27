@@ -41,7 +41,7 @@ export default function MuseumCanvas({ artworks, walk, stop, cameraReset, free, 
         fail();
       }, { once: true })}>
       <Suspense fallback={null}>
-        <MuseumRooms layout={layout} selected={stop} onSelect={select} onReady={ready}/>
+        <MuseumRooms low={low} layout={layout} selected={stop} onSelect={select} onReady={ready}/>
         <MuseumCamera layout={layout} stop={stop} reset={cameraReset} free={free} paused={blocked}
           reduced={reducedMotion} input={walk} onMoving={onMoving} onArrive={onArrive}/>
       </Suspense>
