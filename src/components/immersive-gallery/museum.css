@@ -131,3 +131,6 @@ body:has(.museum[data-immersive=true]) :is(.craft-header,.craft-pink-ribbon,.cra
   .museum-selection .museum-info {font-weight:700}
   .museum-controls .museum-modes button {flex-direction:column}
 }
+.museum-moving {position:absolute;bottom:10px;left:12px;padding:6px 12px;border-radius:8px;background:#18271e;color:#f5f0e6}
+.museum {--museum-paper:#f7f3eb;--museum-card:#fffcf6;--museum-ink:#24352a;--museum-muted:#535f54;--museum-primary:#294535;--museum-accent:#8c6837}
+html[data-theme=dark] .museum {--museum-paper:#101a16;--museum-card:#1c2b23;--museum-ink:#f4efe5;--museum-muted:#bcc7be;--museum-accent:#d7b77c;--museum-line:#607669}

@@ -12,7 +12,7 @@ class RendererBoundary extends Component<{ fail: () => void; children: ReactNode
   render() { return this.state.failed ? null : this.props.children; }
 }
 
-export default function MuseumCanvas({ artworks, walk, stop, cameraReset, free, low, blocked, reducedMotion, ready, fail, select }: {
+export default function MuseumCanvas({ artworks, walk, stop, cameraReset, free, low, blocked, reducedMotion, ready, fail, select, onMoving, onArrive }: {
   artworks: GalleryArtwork[];
   walk: RefObject<WalkInput>;
   stop: number;
@@ -21,6 +21,8 @@ export default function MuseumCanvas({ artworks, walk, stop, cameraReset, free, 
   low: boolean;
   blocked: boolean;
   reducedMotion: boolean;
+  onMoving: (moving: boolean) => void;
+  onArrive: (index: number) => void;
   ready: () => void;
   fail: () => void;
   select: (index: number) => void;
@@ -38,10 +40,8 @@ export default function MuseumCanvas({ artworks, walk, stop, cameraReset, free, 
         <GalleryScene artworks={artworks} compactMuseum cameraReset={cameraReset} targetStop={stop} focusedStop={stop} manual={free}
           walkInput={walk} paused={blocked} mobileQuality={low} atmosphere="day"
           reducedMotion={reducedMotion} transitionDuration={1.8} onReady={ready}
-          onMoving={ignoreMovement} onArrive={ignoreMovement} onSelect={select}/>
+          onMoving={onMoving} onArrive={onArrive} onSelect={select}/>
       </Suspense>
     </Canvas>
   </RendererBoundary>;
 }
-
-function ignoreMovement() {}
