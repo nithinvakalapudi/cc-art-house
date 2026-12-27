@@ -12,10 +12,11 @@ class RendererBoundary extends Component<{ fail: () => void; children: ReactNode
   render() { return this.state.failed ? null : this.props.children; }
 }
 
-export default function MuseumCanvas({ artworks, walk, stop, free, low, blocked, reducedMotion, ready, fail, select }: {
+export default function MuseumCanvas({ artworks, walk, stop, cameraReset, free, low, blocked, reducedMotion, ready, fail, select }: {
   artworks: GalleryArtwork[];
   walk: RefObject<WalkInput>;
   stop: number;
+  cameraReset: number;
   free: boolean;
   low: boolean;
   blocked: boolean;
@@ -26,6 +27,7 @@ export default function MuseumCanvas({ artworks, walk, stop, free, low, blocked,
 }) {
   return <RendererBoundary fail={fail}>
     <Canvas dpr={low ? .8 : [1, 1.25]}
+      frameloop={free && !blocked ? "always" : "demand"}
       camera={{ position: [0, 1.72, 9], fov: low ? 58 : 54, near: .1, far: 65 }}
       gl={{ antialias: !low, failIfMajorPerformanceCaveat: false, powerPreference: 'default' }}
       onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', event => {
@@ -33,7 +35,7 @@ export default function MuseumCanvas({ artworks, walk, stop, free, low, blocked,
         fail();
       }, { once: true })}>
       <Suspense fallback={null}>
-        <GalleryScene artworks={artworks} compactMuseum targetStop={stop} focusedStop={stop} manual={free}
+        <GalleryScene artworks={artworks} compactMuseum cameraReset={cameraReset} targetStop={stop} focusedStop={stop} manual={free}
           walkInput={walk} paused={blocked} mobileQuality={low} atmosphere="day"
           reducedMotion={reducedMotion} transitionDuration={1.8} onReady={ready}
           onMoving={ignoreMovement} onArrive={ignoreMovement} onSelect={select}/>
