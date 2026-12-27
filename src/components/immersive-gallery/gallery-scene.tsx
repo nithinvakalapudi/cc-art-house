@@ -110,6 +110,7 @@ export default function GalleryScene({ manual = false, walkInput, artworks, targ
     lastReset.current = cameraReset;
     if (manual && !resetting) {
       lastTarget.current = -2;
+      onMoving(false);
       return;
     }
     const aspect = size.width / Math.max(1, size.height);
@@ -119,7 +120,7 @@ export default function GalleryScene({ manual = false, walkInput, artworks, targ
     lastWallFocus.current = focusWallText;
     lastTarget.current = targetStop;
     const from = { position: camera.position.clone(), quaternion: camera.quaternion.clone() };
-    const duration = reducedMotion ? .05 : targetStop >= artworks.length ? 4.5 : transitionDuration;
+    const duration = reducedMotion ? 0 : targetStop >= artworks.length ? 4.5 : transitionDuration;
     let destination = poseFor(targetStop, mobileQuality, wallDetails, focusWallText, artworks.length);
     if (compactMuseum && targetStop >= 0 && targetStop < artworks.length && camera instanceof THREE.PerspectiveCamera) {
       const side = targetStop % 2 === 0 ? -1 : 1;
@@ -130,15 +131,16 @@ export default function GalleryScene({ manual = false, walkInput, artworks, targ
       destination = lookPose(new THREE.Vector3(side * (4.7 - Math.min(8.9, distance)), 1.78, z), new THREE.Vector3(side * 4.72, 1.78, z));
     }
     transition.current = transitionFor(from, destination, targetStop, duration);
-    if (manual && resetting) {
+    if (duration === 0 || (manual && resetting)) {
       camera.position.copy(transition.current.to.position);
       camera.quaternion.copy(transition.current.to.quaternion);
       transition.current.active = false;
     }
     invalidate();
     regress();
-    onMoving(!manual);
-  }, [manual, cameraReset, invalidate, compactMuseum, size.width, size.height, artworks, targetStop, wallDetails, focusWallText, camera, reducedMotion, mobileQuality, artworks.length, onMoving, transitionDuration, regress]);
+    onMoving(transition.current.active && !manual);
+    if (!transition.current.active) onArrive(targetStop);
+  }, [manual, cameraReset, invalidate, compactMuseum, size.width, size.height, artworks, targetStop, wallDetails, focusWallText, camera, reducedMotion, mobileQuality, artworks.length, onMoving, onArrive, transitionDuration, regress]);
 
   useEffect(() => { if (!paused) invalidate(); }, [paused, invalidate]);
 
@@ -912,6 +914,7 @@ function ArtworkFrame({ simplified = false, art, index, highlighted, illuminated
     <mesh castShadow position={[0, 0, -.095]}><boxGeometry args={[frameW + .18, frameH + .18, .2]} /><meshStandardMaterial color={simplified ? style.frame : "#F5C75E"} roughness={simplified ? .65 : .26} metalness={style.metal} emissive="#FFC94A" emissiveIntensity={simplified ? 0 : .19} /></mesh>
     <mesh castShadow position={[0, 0, .015]}><boxGeometry args={[frameW, frameH, .085]} /><meshStandardMaterial color={simplified ? (highlighted ? "#ae8955" : style.frame) : "#FFD700"} roughness={simplified ? .52 : .19} metalness={.71} emissive="#FFE9A3" emissiveIntensity={simplified ? 0 : highlighted ? .43 : .27} /></mesh>
     <mesh position={[0, 0, .07]}><boxGeometry args={[artW + .08, artH + .08, .085]} /><meshStandardMaterial color="#FFFDF8" roughness={.72} /></mesh>
+    {simplified && !art.personalized && <group position={[0,0,.105]}><GiltBorder width={frameW - .018} height={frameH - .018} depth={.025}/></group>}
     {!simplified && <group position={[0,0,.115]}>
       <GiltBorder width={frameW + .055} height={frameH + .055} depth={.052} />
       <GiltBorder width={artW + .095} height={artH + .095} depth={.028} />
@@ -1141,7 +1144,7 @@ function BoutiqueMuseumShell({ artworks }: { artworks: GalleryArtwork[] }) {
     </group>)}
     {artworks.map((art, index) => {
       const side = index % 2 === 0 ? -1 : 1;
-      const color = art.exhibition === 'Heritage Hall' ? '#34472c' : art.exhibition === 'Memory Room' ? '#d6bb9b' : '#efe2ce';
+      const color = art.exhibition === 'Heritage Hall' ? '#34472c' : art.exhibition === 'Memory Room' ? '#d8cfc0' : '#f5f0e6';
       return <mesh key={art.id} position={[side * 5.01, 2.25, stopDepth(index)]} rotation={[0,-side * Math.PI / 2,0]}>
         <planeGeometry args={[5.6,4.42]}/><meshStandardMaterial color={color} roughness={.93}/>
       </mesh>;
@@ -1153,10 +1156,10 @@ function BoutiqueMuseumShell({ artworks }: { artworks: GalleryArtwork[] }) {
       const z = stopDepth(i) - 4;
       return <group key={z} position={[0, 0, z]}>
         {[-1, 1].map(side => <mesh key={side} position={[side * 4.08, 2.4, 0]}>
-          <boxGeometry args={[2.04, 4.8, .35]}/><meshStandardMaterial color="#30492b" roughness={.86}/>
+          <boxGeometry args={[2.04, 4.8, .35]}/><meshStandardMaterial color="#243b2e" roughness={.88}/>
         </mesh>)}
         <mesh position={[0, 2.6, 0]} scale={[1, .59, 1]}>
-          <torusGeometry args={[3.04, .22, 8, 40, Math.PI]}/><meshStandardMaterial color="#30492b" roughness={.86}/>
+          <torusGeometry args={[3.04, .22, 8, 40, Math.PI]}/><meshStandardMaterial color="#243b2e" roughness={.88}/>
         </mesh>
         <mesh position={[0, 4.48, 0]}><boxGeometry args={[6.4, .64, .34]}/><meshStandardMaterial color="#20351f"/></mesh>
       </group>;

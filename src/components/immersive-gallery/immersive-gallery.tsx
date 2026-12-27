@@ -27,6 +27,9 @@ export default function ImmersiveGallery({ artworks, autoAdvanceMs }: { artworks
   const [mode, setMode] = useState<Mode>('entrance');
   const [closeup, setCloseup] = useState(false);
   const [shareStatus, setShareStatus] = useState('');
+  const [arrived, setArrived] = useState<number | null>(null);
+  const [moving, setMoving] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const [index, setIndex] = useState(0);
   const [room, setRoom] = useState<Exhibition>();
   const [ready, setReady] = useState(false);
@@ -44,7 +47,9 @@ export default function ImmersiveGallery({ artworks, autoAdvanceMs }: { artworks
   const walk = useRef<WalkInput>({ keys: new Set(), x: 0, z: 0, yaw: 0, pitch: 0 });
   const drag = useRef<{ x: number; y: number } | null>(null);
   const is3D = mode === 'tour' || mode === 'free';
-  const current = artworks[index];
+  const shownIndex = mode === 'tour' && !detailsOpen ? arrived : index;
+  const current = shownIndex === null ? undefined : artworks[shownIndex];
+  const navigating = mode === 'tour' && (moving || arrived !== index);
   const roomItems = artworks.map((art, position) => ({ art, position })).filter(item => mode !== 'collection' || !room || item.art.exhibition === room);
   const position = roomItems.findIndex(item => item.position === index);
 
@@ -61,10 +66,13 @@ export default function ImmersiveGallery({ artworks, autoAdvanceMs }: { artworks
       if (match >= 0) { setIndex(match); setMode('collection'); }
     });
     query.addEventListener('change', update);
+    const syncVisibility = () => setHidden(document.hidden);
+    document.addEventListener('visibilitychange', syncVisibility);
     document.addEventListener('fullscreenchange', syncFullscreen);
     return () => {
       cancelAnimationFrame(frame);
       query.removeEventListener('change', update);
+      document.removeEventListener('visibilitychange', syncVisibility);
       document.removeEventListener('fullscreenchange', syncFullscreen);
     };
   }, [artworks]);
@@ -83,10 +91,10 @@ export default function ImmersiveGallery({ artworks, autoAdvanceMs }: { artworks
   }, [is3D, ready, recover]);
 
   useEffect(() => {
-    if (mode !== 'tour' || !ready || paused || detailsOpen || helpOpen || reduced || index >= artworks.length - 1) return;
+    if (mode !== 'tour' || !ready || navigating || hidden || paused || detailsOpen || helpOpen || reduced || index >= artworks.length - 1) return;
     const timeout = window.setTimeout(() => setIndex(value => value + 1), autoAdvanceMs);
     return () => clearTimeout(timeout);
-  }, [mode, ready, paused, detailsOpen, helpOpen, reduced, index, artworks.length, autoAdvanceMs]);
+  }, [mode, ready, navigating, hidden, paused, detailsOpen, helpOpen, reduced, index, artworks.length, autoAdvanceMs]);
 
   function enter(next: Mode, quality = low) {
     if ((next === 'tour' || next === 'free') && !is3D) {
@@ -96,6 +104,7 @@ export default function ImmersiveGallery({ artworks, autoAdvanceMs }: { artworks
       setReady(false);
       setFailed(false);
     }
+    if (next === 'tour' && mode !== 'tour') setArrived(null);
     setLow(quality);
     setRoom(undefined);
     setPaused(false);
@@ -104,7 +113,8 @@ export default function ImmersiveGallery({ artworks, autoAdvanceMs }: { artworks
 
   useEffect(() => {
     if (mode !== 'free') return;
-    const keys = walk.current.keys;
+    const input = walk.current;
+    const keys = input.keys;
     const down = (e: KeyboardEvent) => {
       if (detailsOpen || help.current?.open || e.ctrlKey || e.altKey || e.metaKey ||
           e.target instanceof Element && e.target.closest('button, a, input, select, textarea, [contenteditable]')) return;
@@ -114,7 +124,7 @@ export default function ImmersiveGallery({ artworks, autoAdvanceMs }: { artworks
       keys.add(key);
     };
     const up = (e: KeyboardEvent) => { keys.delete(e.key.toLowerCase()); };
-    const clear = () => keys.clear();
+    const clear = () => { keys.clear(); input.x = input.z = input.pitch = input.yaw = 0; };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     window.addEventListener('blur', clear);
@@ -201,7 +211,7 @@ export default function ImmersiveGallery({ artworks, autoAdvanceMs }: { artworks
       drag.current = { x: e.clientX, y: e.clientY };
     }} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
       <MuseumCanvas cameraReset={cameraReset} artworks={artworks} walk={walk} stop={index} free={mode === 'free' && ready}
-        blocked={detailsOpen || helpOpen} reducedMotion={reduced} low={low} ready={markReady} fail={recover} select={openDetails}/>
+        blocked={detailsOpen || helpOpen || hidden} onMoving={setMoving} onArrive={setArrived} reducedMotion={reduced} low={low} ready={markReady} fail={recover} select={openDetails}/>
       <div className="museum-stage-toolbar" onPointerDown={event => event.stopPropagation()}>
         <select aria-label="Jump to exhibition" value={current?.exhibition || ''} onChange={event => {
           setExhibition(event.target.value as Exhibition);
@@ -212,6 +222,7 @@ export default function ImmersiveGallery({ artworks, autoAdvanceMs }: { artworks
         </select>
         <button aria-label={fullscreen ? 'Exit gallery fullscreen' : 'Make gallery fullscreen'} onClick={toggleFullscreen}><Maximize size={18}/></button>
       </div>
+      {ready && navigating && <div className="museum-moving" role="status">Moving to artwork…</div>}
       {!ready && <div className="museum-loading"><Lotus/><p role="status">Preparing the 3D gallery…</p><button onClick={() => enter('collection')}>Browse Gallery View</button></div>}
 
       {ready && mode === 'free' && <button className="museum-move" aria-label="Hold to walk forward" onPointerDown={e => {
@@ -241,8 +252,8 @@ export default function ImmersiveGallery({ artworks, autoAdvanceMs }: { artworks
 
     {mode !== 'entrance' && <footer className="museum-controls">
       {is3D && current && <div className="museum-selection">
-        <div><div><strong>{current.title}</strong><p>Artwork {index + 1} of {artworks.length}</p></div>{current.purchasable && <WishlistButton id={current.id} compact/>}</div>
-        <button className="museum-primary museum-info" onClick={() => openDetails(index)}>View Artwork Details</button>
+        <div><div><strong>{current.title}</strong><p>Artwork {(shownIndex ?? 0) + 1} of {artworks.length}</p></div>{current.purchasable && <WishlistButton id={current.id} compact/>}</div>
+        <button className="museum-primary museum-info" disabled={navigating} onClick={() => openDetails(shownIndex ?? index)}>View Artwork Details</button>
       </div>}
       <div className="museum-modes">
         <button aria-pressed={mode === 'tour'} onClick={() => enter('tour')}><Play size={17}/> Guided Tour</button>
@@ -253,7 +264,7 @@ export default function ImmersiveGallery({ artworks, autoAdvanceMs }: { artworks
       <div className="museum-steps">
         {mode === 'free' && <button aria-label="Reset view" onClick={() => { setPaused(false); resetCamera(value => value + 1); }}><RotateCcw size={17}/></button>}
         <button disabled={!roomItems.length} aria-label="Previous artwork" onClick={() => { setPaused(false); step(-1); }}><ArrowLeft size={18}/></button>
-        <span className="museum-progress-label" aria-live="polite">{position >= 0 ? `Artwork ${position + 1} of ${roomItems.length}` : 'No artworks'}</span>
+        <span className="museum-progress-label" aria-live="polite">{is3D && current ? current.artist : navigating ? 'Moving…' : position >= 0 ? `Artwork ${position + 1} of ${roomItems.length}` : 'No artworks'}</span>
         <button disabled={!roomItems.length} aria-label="Next artwork" onClick={() => { setPaused(false); step(1); }}><ArrowRight size={18}/></button>
       </div>
     </footer>}
