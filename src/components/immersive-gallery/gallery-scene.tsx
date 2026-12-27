@@ -865,7 +865,7 @@ const frameStyles = [
   { frame: '#6a3f21', trim: '#c19a55', metal: .22 }, { frame: '#24211f', trim: '#c69a4d', metal: .55 },
   { frame: '#7b5839', trim: '#d2b276', metal: .18 }, { frame: '#40342d', trim: '#b6864e', metal: .4 },
 ];
-function ArtworkFrame({ simplified = false, art, index, highlighted, illuminated, showHotspot, onSelect }: { simplified?: boolean; art: GalleryArtwork; index: number; highlighted: boolean; illuminated: boolean; showHotspot: boolean; onSelect: () => void }) {
+export function ArtworkFrame({ mount, simplified = false, art, index, highlighted, illuminated, showHotspot, onSelect }: { mount?: { side: -1 | 1; x: number; z: number }; simplified?: boolean; art: GalleryArtwork; index: number; highlighted: boolean; illuminated: boolean; showHotspot: boolean; onSelect: () => void }) {
   const pictureLight = useRef<THREE.PointLight>(null);
   useFrame((_, delta) => {
     const light = pictureLight.current;
@@ -907,7 +907,8 @@ function ArtworkFrame({ simplified = false, art, index, highlighted, illuminated
   const artH = aspect >= maxW / maxH ? maxW / aspect : maxH;
   const trim = simplified ? .16 : .34;
   const frameW = artW + trim, frameH = artH + trim;
-  const left = index % 2 === 0, x = left ? -4.86 : 4.86, z = stopDepth(index);
+  const left = mount ? mount.side < 0 : index % 2 === 0;
+  const x = mount?.x ?? (left ? -4.86 : 4.86), z = mount?.z ?? stopDepth(index);
   const rotation: [number, number, number] = [0, left ? Math.PI / 2 : -Math.PI / 2, 0];
   const style = frameStyles[index % frameStyles.length];
   return <group position={[x, 1.78, z]} rotation={rotation} onClick={event => { event.stopPropagation(); onSelect(); }}>
@@ -1167,7 +1168,7 @@ function BoutiqueMuseumShell({ artworks }: { artworks: GalleryArtwork[] }) {
   </group>;
 }
 
-function MuseumRestArea({ side, z }: { side: -1 | 1; z: number }) {
+export function MuseumRestArea({ side, z }: { side: -1 | 1; z: number }) {
   return <group position={[side * 4.38, 0, z]} rotation={[0, side * Math.PI / 2, 0]}>
     <mesh position={[0, .46, 0]}><boxGeometry args={[1.72, .16, .62]}/><meshStandardMaterial color="#927152" roughness={.78}/></mesh>
     {[-.63,.63].map(x => <mesh key={x} position={[x,.22,0]}><boxGeometry args={[.13,.44,.45]}/><meshStandardMaterial color="#523821"/></mesh>)}
