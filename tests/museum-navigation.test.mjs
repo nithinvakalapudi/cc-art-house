@@ -18,3 +18,11 @@ test('the museum creates distinct rooms and routes through their offset doors', 
   }
   assert(!canWalk(layout, 4.7, 4));
 });
+
+test('free exploration keeps visitors out of lobby seating and exterior walls', () => {
+  const layout = museumLayout([]);
+  assert.equal(layout.rooms.length, 2);
+  assert.equal(canWalk(layout, -4.4, 6.35), false);
+  assert.equal(canWalk(layout, 0, 6.35), true);
+  assert.equal(canWalk(layout, 5.1, 6.35), false);
+});

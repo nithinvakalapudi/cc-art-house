@@ -2,6 +2,7 @@ import type { GalleryArtwork } from './immersive-gallery';
 
 export const EYE_HEIGHT = 1.69;
 export const ROOM_WIDTH = 10.8;
+export const LOBBY_SEATING = { side: -1, z: 6.35 } as const;
 
 export function museumLayout(artworks: GalleryArtwork[]) {
   let front = 4;
@@ -33,6 +34,7 @@ export type MuseumLayout = ReturnType<typeof museumLayout>;
 
 export function canWalk(layout: MuseumLayout, x: number, z: number) {
   if (Math.abs(x) > 4.97 || z > 7.65 || z < layout.rooms.at(-1)!.back + .35) return false;
+  if (x < -3.65 && Math.abs(z - LOBBY_SEATING.z) < 1.85) return false;
   return layout.rooms.slice(1).every(room => Math.abs(z - room.front) > .43 || Math.abs(x - room.opening) < 1.2);
 }
 

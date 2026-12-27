@@ -3,7 +3,7 @@ import { architecturalBox, useMuseumMaterials } from './museum-materials';
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { ArtworkFrame, MuseumRestArea } from './gallery-scene';
-import { ROOM_WIDTH, type MuseumLayout } from './museum-layout';
+import { LOBBY_SEATING, ROOM_WIDTH, type MuseumLayout } from './museum-layout';
 
 
 export default function MuseumRooms({ layout, selected, onSelect, onReady, low }: {
@@ -26,8 +26,8 @@ export default function MuseumRooms({ layout, selected, onSelect, onReady, low }
         <Box size={[ROOM_WIDTH,.13,length]} at={[0,height,center]} material={materials.ivory}/>
         {[-1,1].map(side => <group key={side}>
           <Box size={[.22,height,length]} at={[side*5.49,height/2,center]} material={side < 0 && room.name === 'Heritage Hall' ? materials.olive : materials.ivory}/>
-          <Box size={[.08,.16,length]} at={[side*5.34,.08,center]} color="#68513d"/>
-          <Box size={[.11,.10,length]} at={[side*5.32,height-.12,center]} color="#cbbba4"/>
+          <Box size={[.08,.16,length]} at={[side*5.34,.08,center]} material={materials.stone}/>
+          <Box size={[.11,.10,length]} at={[side*5.32,height-.12,center]} material={materials.ivory}/>
           <Box size={[.06,.05,length*.72]} at={[side*3.7,height-.16,center]} color="#6e5740"/>
           {[-.25,.25].map(offset => <mesh key={offset} position={[side*3.7,height-.27,center+offset*length]}><cylinderGeometry args={[.07,.09,.17,12]}/><meshStandardMaterial color="#a18058" emissive="#d2a46c" emissiveIntensity={.23}/></mesh>)}
         </group>)}
@@ -36,7 +36,7 @@ export default function MuseumRooms({ layout, selected, onSelect, onReady, low }
     })}
     <Box size={[ROOM_WIDTH,4.2,.24]} at={[0,2.1,8]} color="#344a39"/>
     <Box size={[ROOM_WIDTH,4.2,.24]} at={[0,2.1,layout.rooms.at(-1)!.back]} color="#344a39"/>
-    <MuseumRestArea side={-1} z={6.35}/>
+    <MuseumRestArea {...LOBBY_SEATING}/>
     {layout.stops.map(({ art, index, side, x, z }) => <ArtworkFrame key={art.id} art={art} index={index} mount={{side,x,z}}
       simplified highlighted={selected===index} illuminated={selected===index} showHotspot={false} onSelect={() => onSelect(index)}/>)}
     {layout.stops.filter(stop => stop.index === selected || (!low && Math.abs(stop.index - selected) === 1)).map(stop => <ArtworkLight key={stop.index} x={stop.x} z={stop.z}/>)}
