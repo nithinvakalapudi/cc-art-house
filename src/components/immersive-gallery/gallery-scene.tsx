@@ -22,6 +22,7 @@ type Props = {
   artworks: GalleryArtwork[];
   targetStop: number;
   wallDetails?: boolean;
+  hideWallLabel?: boolean;
   compactMuseum?: boolean;
   cameraReset?: number;
   focusWallText?: boolean;
@@ -47,13 +48,13 @@ function lookPose(position: THREE.Vector3, target: THREE.Vector3): Pose {
   const matrix = new THREE.Matrix4().lookAt(position, target, new THREE.Vector3(0, 1, 0));
   return { position, quaternion: new THREE.Quaternion().setFromRotationMatrix(matrix) };
 }
-function poseFor(index: number, mobileQuality = false, wallDetails = false, focusWallText = false, artworkCount = 8): Pose {
+function poseFor(index: number, mobileQuality = false, wallDetails = false, focusWallText = false, artworkCount = 8, centered = false): Pose {
   if (index < 0) return lookPose(new THREE.Vector3(0, 1.72, 9), new THREE.Vector3(0, 3.25, -8));
   if (index >= artworkCount) return lookPose(new THREE.Vector3(0, 1.72, mobileQuality ? -18.5 : -21.5), new THREE.Vector3(0, 2.55, -28.8));
   const left = index % 2 === 0, z = stopDepth(index);
   if (wallDetails) {
     const direction = left ? 1 : -1;
-    const offset = mobileQuality && focusWallText ? 2.8 : 1.4;
+    const offset = centered ? 0 : mobileQuality && focusWallText ? 2.8 : 1.4;
     const distance = mobileQuality ? 1.08 : -.95;
     return lookPose(new THREE.Vector3(left ? distance : -distance, 1.77, z + direction * offset), new THREE.Vector3(left ? -4.73 : 4.73, 1.77, z + direction * offset));
   }
@@ -73,7 +74,7 @@ function transitionFor(from: Pose, to: Pose, target: number, duration: number): 
   return { from, to, aisle, path, elapsed: 0, duration, target, active: true };
 }
 
-export default function GalleryScene({ manual = false, walkInput, artworks, targetStop, wallDetails = false, compactMuseum = false, cameraReset = 0, focusWallText = false, paused, reducedMotion, mobileQuality = false, transitionDuration = 3.8, focusedStop = -1, showHotspot = false, atmosphere = 'evening', onReady, onMoving, onArrive, onSelect, onLabelSelect }: Props) {
+export default function GalleryScene({ manual = false, walkInput, artworks, targetStop, wallDetails = false, hideWallLabel = false, compactMuseum = false, cameraReset = 0, focusWallText = false, paused, reducedMotion, mobileQuality = false, transitionDuration = 3.8, focusedStop = -1, showHotspot = false, atmosphere = 'evening', onReady, onMoving, onArrive, onSelect, onLabelSelect }: Props) {
   const { camera, gl, invalidate, size } = useThree();
   const { width, height } = useThree(state => state.size);
   useEffect(() => {
@@ -121,7 +122,7 @@ export default function GalleryScene({ manual = false, walkInput, artworks, targ
     lastTarget.current = targetStop;
     const from = { position: camera.position.clone(), quaternion: camera.quaternion.clone() };
     const duration = reducedMotion ? 0 : targetStop >= artworks.length ? 4.5 : transitionDuration;
-    let destination = poseFor(targetStop, mobileQuality, wallDetails, focusWallText, artworks.length);
+    let destination = poseFor(targetStop, mobileQuality, wallDetails, focusWallText, artworks.length, hideWallLabel);
     if (compactMuseum && targetStop >= 0 && targetStop < artworks.length && camera instanceof THREE.PerspectiveCamera) {
       const side = targetStop % 2 === 0 ? -1 : 1;
       const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
@@ -140,7 +141,7 @@ export default function GalleryScene({ manual = false, walkInput, artworks, targ
     regress();
     onMoving(transition.current.active && !manual);
     if (!transition.current.active) onArrive(targetStop);
-  }, [manual, cameraReset, invalidate, compactMuseum, size.width, size.height, artworks, targetStop, wallDetails, focusWallText, camera, reducedMotion, mobileQuality, artworks.length, onMoving, onArrive, transitionDuration, regress]);
+  }, [manual, cameraReset, invalidate, compactMuseum, hideWallLabel, size.width, size.height, artworks, targetStop, wallDetails, focusWallText, camera, reducedMotion, mobileQuality, artworks.length, onMoving, onArrive, transitionDuration, regress]);
 
   useEffect(() => { if (!paused) invalidate(); }, [paused, invalidate]);
 
@@ -207,7 +208,7 @@ export default function GalleryScene({ manual = false, walkInput, artworks, targ
       {targetStop >= 0 && targetStop < artworks.length && <ArtworkSpotlight z={stopDepth(targetStop)} side={targetStop % 2 === 0 ? -1 : 1}/>}
     </> : <MuseumShell mobileQuality={mobileQuality} />}
     {!compactMuseum && !reducedMotion && !mobileQuality && <DustMotes />}
-    {wallDetails && artworks[targetStop] && <ArtworkWallText art={artworks[targetStop]} index={targetStop} compact={mobileQuality} visible={arrivedStop === targetStop} onSelect={onLabelSelect} />}
+    {wallDetails && !hideWallLabel && artworks[targetStop] && <ArtworkWallText art={artworks[targetStop]} index={targetStop} compact={mobileQuality} visible={arrivedStop === targetStop} onSelect={onLabelSelect} />}
     {artworks.map((art, index) => <ArtworkFrame key={art.id} art={art} index={index} highlighted={targetStop === index} illuminated={arrivedStop === index && targetStop === index} simplified={compactMuseum} showHotspot={showHotspot && focusedStop === index} onSelect={() => onSelect(index)} />)}
     {!compactMuseum && !mobileQuality && <ContactShadows frames={1} position={[0, .025, -10]} opacity={.36} scale={42} blur={2.6} far={15} />}
   </>;
@@ -865,7 +866,7 @@ const frameStyles = [
   { frame: '#6a3f21', trim: '#c19a55', metal: .22 }, { frame: '#24211f', trim: '#c69a4d', metal: .55 },
   { frame: '#7b5839', trim: '#d2b276', metal: .18 }, { frame: '#40342d', trim: '#b6864e', metal: .4 },
 ];
-export function ArtworkFrame({ mount, simplified = false, art, index, highlighted, illuminated, showHotspot, onSelect }: { mount?: { side: -1 | 1; x: number; z: number }; simplified?: boolean; art: GalleryArtwork; index: number; highlighted: boolean; illuminated: boolean; showHotspot: boolean; onSelect: () => void }) {
+export function ArtworkFrame({ originalTexture = false, mount, simplified = false, art, index, highlighted, illuminated, showHotspot, onSelect }: { originalTexture?: boolean; mount?: { side: -1 | 1; x: number; z: number }; simplified?: boolean; art: GalleryArtwork; index: number; highlighted: boolean; illuminated: boolean; showHotspot: boolean; onSelect: () => void }) {
   const pictureLight = useRef<THREE.PointLight>(null);
   useFrame((_, delta) => {
     const light = pictureLight.current;
@@ -878,7 +879,7 @@ export function ArtworkFrame({ mount, simplified = false, art, index, highlighte
   useEffect(() => {
     let active = true;
     const loader = new THREE.TextureLoader();
-    const wallImage = art.image === '/artist-gallery/traditional-portrait-hd.png'
+    const wallImage = !originalTexture && art.image === '/artist-gallery/traditional-portrait-hd.png'
       ? '/artist-gallery/traditional-portrait-optimized.webp'
       : art.image;
     const pending = loader.load(wallImage, image => {
@@ -887,6 +888,9 @@ export function ArtworkFrame({ mount, simplified = false, art, index, highlighte
         return;
       }
       image.colorSpace = THREE.SRGBColorSpace;
+      image.minFilter = THREE.LinearMipmapLinearFilter;
+      image.magFilter = THREE.LinearFilter;
+      image.generateMipmaps = true;
       image.anisotropy = Math.min(16, gl.capabilities.getMaxAnisotropy());
       setLoaded({ url: art.image, texture: image });
     }, undefined, () => {});
@@ -894,7 +898,7 @@ export function ArtworkFrame({ mount, simplified = false, art, index, highlighte
       active = false;
       pending.dispose();
     };
-  }, [art.image, gl]);
+  }, [art.image, gl, originalTexture]);
   const source = texture?.image as { width?: number; height?: number } | undefined;
   const aspect = source?.width && source?.height ? source.width / source.height : .82;
   const declared = art.dimensions.match(/^\s*(\d+(?:\.\d+)?)\s*[×x]\s*(\d+(?:\.\d+)?)\s*(cm|mm|inches|in|m)\b/i);
@@ -905,13 +909,20 @@ export function ArtworkFrame({ mount, simplified = false, art, index, highlighte
   const maxW = limit * .9, maxH = limit;
   const artW = aspect >= maxW / maxH ? maxW : maxH * aspect;
   const artH = aspect >= maxW / maxH ? maxW / aspect : maxH;
-  const trim = simplified ? .16 : .34;
+  // These studio photos already show an edge or frame. Mount the photograph flush.
+  const mountedPhoto = simplified && ['vishu-meenakshi-and-sundareshwar', 'colourful-traditional-portrait', 'shiva-family-painting'].includes(art.slug ?? '');
+  const trim = mountedPhoto ? 0 : simplified ? .16 : .34;
   const frameW = artW + trim, frameH = artH + trim;
   const left = mount ? mount.side < 0 : index % 2 === 0;
   const x = mount?.x ?? (left ? -4.86 : 4.86), z = mount?.z ?? stopDepth(index);
   const rotation: [number, number, number] = [0, left ? Math.PI / 2 : -Math.PI / 2, 0];
   const style = frameStyles[index % frameStyles.length];
   return <group position={[x, 1.78, z]} rotation={rotation} onClick={event => { event.stopPropagation(); onSelect(); }}>
+    {mountedPhoto ? <mesh castShadow position={[0,0,.09]}><boxGeometry args={[artW,artH,.045]}/><meshStandardMaterial color="#41322a" roughness={.9}/></mesh> : simplified ? <group>
+      <mesh castShadow position={[0,0,.008]}><boxGeometry args={[frameW,frameH,.085]}/><meshStandardMaterial color="#4b3022" roughness={.79}/></mesh>
+      <mesh position={[0,0,.055]}><boxGeometry args={[frameW-.05,frameH-.05,.045]}/><meshStandardMaterial color="#806042" roughness={.62}/></mesh>
+      <mesh position={[0,0,.081]}><boxGeometry args={[artW+.065,artH+.065,.032]}/><meshStandardMaterial color="#bd9b64" metalness={.24} roughness={.54}/></mesh>
+    </group> : <>
     <mesh castShadow position={[0, 0, -.095]}><boxGeometry args={[frameW + .18, frameH + .18, .2]} /><meshStandardMaterial color={simplified ? style.frame : "#F5C75E"} roughness={simplified ? .65 : .26} metalness={style.metal} emissive="#FFC94A" emissiveIntensity={simplified ? 0 : .19} /></mesh>
     <mesh castShadow position={[0, 0, .015]}><boxGeometry args={[frameW, frameH, .085]} /><meshStandardMaterial color={simplified ? (highlighted ? "#ae8955" : style.frame) : "#FFD700"} roughness={simplified ? .52 : .19} metalness={.71} emissive="#FFE9A3" emissiveIntensity={simplified ? 0 : highlighted ? .43 : .27} /></mesh>
     <mesh position={[0, 0, .07]}><boxGeometry args={[artW + .08, artH + .08, .085]} /><meshStandardMaterial color="#FFFDF8" roughness={.72} /></mesh>
@@ -920,6 +931,7 @@ export function ArtworkFrame({ mount, simplified = false, art, index, highlighte
       <GiltBorder width={frameW + .055} height={frameH + .055} depth={.052} />
       <GiltBorder width={artW + .095} height={artH + .095} depth={.028} />
     </group>}
+    </>}
     {texture && (
       <mesh position={[0, 0, .125]}>
         <planeGeometry args={[artW, artH]} />
@@ -927,10 +939,10 @@ export function ArtworkFrame({ mount, simplified = false, art, index, highlighte
       </mesh>
     )}
     {!simplified && <mesh position={[0, 0, .139]} renderOrder={3}><planeGeometry args={[artW, artH]} /><meshPhysicalMaterial color="#ffffff" transparent opacity={.055} roughness={.08} metalness={.05} depthWrite={false} /></mesh>}
-    <mesh position={[0, frameH / 2 + .27, .24]}>
+    {!simplified && <mesh position={[0, frameH / 2 + .27, .24]}>
       <boxGeometry args={[Math.min(artW, 1.45), .045, .09]} />
       <meshBasicMaterial color="#ffcf85" toneMapped={false} />
-    </mesh>
+    </mesh>}
     {!simplified && <pointLight ref={pictureLight} position={[0, frameH / 2 + .32, .92]} color="#FFF1DA" intensity={1.2} distance={3.4} decay={2} />}
     {!simplified && <group position={[0, 0, .105]}>
       <GiltBorder width={artW + .045} height={artH + .045} depth={.032} />

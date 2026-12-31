@@ -1,0 +1,399 @@
+{
+  "coordinateSystem": "glTF Y-up metres",
+  "eyeHeight": 1.69,
+  "spawn": [
+    -0.65,
+    1.69,
+    4.88
+  ],
+  "rooms": [
+    {
+      "name": "Grand Entrance Lobby",
+      "x": [
+        -4.23,
+        4.23
+      ],
+      "z": [
+        -5.22,
+        5.24
+      ]
+    },
+    {
+      "name": "Heritage Hall",
+      "x": [
+        -4.23,
+        4.23
+      ],
+      "z": [
+        -13.22,
+        -5.22
+      ]
+    },
+    {
+      "name": "Art Studio",
+      "x": [
+        -4.23,
+        4.23
+      ],
+      "z": [
+        -21.22,
+        -13.22
+      ]
+    },
+    {
+      "name": "Memory Room",
+      "x": [
+        -4.23,
+        4.23
+      ],
+      "z": [
+        -29.09,
+        -21.22
+      ]
+    }
+  ],
+  "doorways": [
+    {
+      "z": -5.22,
+      "x": 0,
+      "width": 2.88,
+      "depth": 0.52
+    },
+    {
+      "z": -13.22,
+      "x": 0,
+      "width": 2.88,
+      "depth": 0.52
+    },
+    {
+      "z": -21.22,
+      "x": 0,
+      "width": 2.88,
+      "depth": 0.52
+    }
+  ],
+  "obstacles": [
+    {
+      "name": "Walnut bench seat",
+      "center": [
+        -3.53,
+        0.49,
+        2.75
+      ],
+      "size": [
+        0.69,
+        0.12,
+        2.15
+      ]
+    },
+    {
+      "name": "Walnut console pedestal",
+      "center": [
+        3.55,
+        0.43,
+        -3.43
+      ],
+      "size": [
+        0.74,
+        0.86,
+        0.74
+      ]
+    },
+    {
+      "name": "Bench seat",
+      "center": [
+        -2.94,
+        0.48,
+        -9.22
+      ],
+      "size": [
+        0.64,
+        0.12,
+        1.94
+      ]
+    },
+    {
+      "name": "Bench seat.001",
+      "center": [
+        2.94,
+        0.48,
+        -17.22
+      ],
+      "size": [
+        0.64,
+        0.12,
+        1.94
+      ]
+    },
+    {
+      "name": "Bench seat.002",
+      "center": [
+        -2.94,
+        0.48,
+        -25.22
+      ],
+      "size": [
+        0.64,
+        0.12,
+        1.94
+      ]
+    }
+  ],
+  "artworkSlots": [
+    {
+      "name": "ArtworkSurface_Art_Studio_01",
+      "center": [
+        -4.115,
+        2.11,
+        -14.97
+      ],
+      "normal": [
+        1.0,
+        -0.0,
+        -0.0
+      ],
+      "size": [
+        1.02,
+        1.5
+      ]
+    },
+    {
+      "name": "ArtworkSurface_Art_Studio_02",
+      "center": [
+        -4.115,
+        2.11,
+        -17.22
+      ],
+      "normal": [
+        1.0,
+        -0.0,
+        -0.0
+      ],
+      "size": [
+        1.66,
+        1.78
+      ]
+    },
+    {
+      "name": "ArtworkSurface_Art_Studio_03",
+      "center": [
+        -4.115,
+        2.11,
+        -19.47
+      ],
+      "normal": [
+        1.0,
+        -0.0,
+        -0.0
+      ],
+      "size": [
+        1.02,
+        1.5
+      ]
+    },
+    {
+      "name": "ArtworkSurface_Art_Studio_04",
+      "center": [
+        4.115,
+        2.11,
+        -17.22
+      ],
+      "normal": [
+        -1.0,
+        -0.0,
+        -0.0
+      ],
+      "size": [
+        1.43,
+        1.78
+      ]
+    },
+    {
+      "name": "ArtworkSurface_Heritage_Hall_01",
+      "center": [
+        -4.115,
+        2.11,
+        -6.97
+      ],
+      "normal": [
+        1.0,
+        -0.0,
+        -0.0
+      ],
+      "size": [
+        1.02,
+        1.5
+      ]
+    },
+    {
+      "name": "ArtworkSurface_Heritage_Hall_02",
+      "center": [
+        -4.115,
+        2.11,
+        -9.22
+      ],
+      "normal": [
+        1.0,
+        -0.0,
+        -0.0
+      ],
+      "size": [
+        1.66,
+        1.78
+      ]
+    },
+    {
+      "name": "ArtworkSurface_Heritage_Hall_03",
+      "center": [
+        -4.115,
+        2.11,
+        -11.47
+      ],
+      "normal": [
+        1.0,
+        -0.0,
+        -0.0
+      ],
+      "size": [
+        1.02,
+        1.5
+      ]
+    },
+    {
+      "name": "ArtworkSurface_Heritage_Hall_04",
+      "center": [
+        4.115,
+        2.11,
+        -9.22
+      ],
+      "normal": [
+        -1.0,
+        -0.0,
+        -0.0
+      ],
+      "size": [
+        1.43,
+        1.78
+      ]
+    },
+    {
+      "name": "ArtworkSurface_Lobby_01",
+      "center": [
+        -4.114,
+        2.15,
+        0.1
+      ],
+      "normal": [
+        1.0,
+        -0.0,
+        -0.0
+      ],
+      "size": [
+        1.35,
+        1.84
+      ]
+    },
+    {
+      "name": "ArtworkSurface_Lobby_02",
+      "center": [
+        4.114,
+        2.15,
+        -1.5
+      ],
+      "normal": [
+        -1.0,
+        -0.0,
+        -0.0
+      ],
+      "size": [
+        1.35,
+        1.84
+      ]
+    },
+    {
+      "name": "ArtworkSurface_Lobby_03",
+      "center": [
+        4.114,
+        2.15,
+        2.2
+      ],
+      "normal": [
+        -1.0,
+        -0.0,
+        -0.0
+      ],
+      "size": [
+        1.35,
+        1.84
+      ]
+    },
+    {
+      "name": "ArtworkSurface_Memory_Room_01",
+      "center": [
+        -4.115,
+        2.11,
+        -22.97
+      ],
+      "normal": [
+        1.0,
+        -0.0,
+        -0.0
+      ],
+      "size": [
+        1.02,
+        1.5
+      ]
+    },
+    {
+      "name": "ArtworkSurface_Memory_Room_02",
+      "center": [
+        -4.115,
+        2.11,
+        -25.22
+      ],
+      "normal": [
+        1.0,
+        -0.0,
+        -0.0
+      ],
+      "size": [
+        1.66,
+        1.78
+      ]
+    },
+    {
+      "name": "ArtworkSurface_Memory_Room_03",
+      "center": [
+        -4.115,
+        2.11,
+        -27.47
+      ],
+      "normal": [
+        1.0,
+        -0.0,
+        -0.0
+      ],
+      "size": [
+        1.02,
+        1.5
+      ]
+    },
+    {
+      "name": "ArtworkSurface_Memory_Room_04",
+      "center": [
+        4.115,
+        2.11,
+        -25.22
+      ],
+      "normal": [
+        -1.0,
+        -0.0,
+        -0.0
+      ],
+      "size": [
+        1.43,
+        1.78
+      ]
+    }
+  ]
+}

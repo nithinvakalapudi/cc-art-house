@@ -40,6 +40,13 @@ const nextConfig: NextConfig = {
           ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }]
           : []),
       ],
+    }, {
+      source: '/gallery',
+      headers: [{
+        key: 'Content-Security-Policy',
+        value: contentSecurityPolicy.replace('script-src ' + scripts.join(' '),
+          'script-src ' + [...scripts, "'wasm-unsafe-eval'"].join(' ')),
+      }],
     }];
   },
   images: {

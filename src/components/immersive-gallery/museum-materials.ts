@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 
-export function useMuseumMaterials(low: boolean, invalidate: () => void) {
+export function useMuseumMaterials(low: boolean, high: boolean, invalidate: () => void) {
   const bundle = useMemo(() => {
     const loader = new THREE.TextureLoader();
     const textures: THREE.Texture[] = [];
@@ -13,10 +13,11 @@ export function useMuseumMaterials(low: boolean, invalidate: () => void) {
       textures.push(texture);
       return texture;
     }
+    const detail = (name: string) => high ? name + '-4K' : name;
     const plaster = {
-      map: load('Plaster001-Color', true),
-      normalMap: low ? null : load('Plaster001-NormalGL'),
-      roughnessMap: low ? null : load('Plaster001-Roughness'),
+      map: load(detail('Plaster001-Color'), true),
+      normalMap: low ? null : load(detail('Plaster001-NormalGL')),
+      roughnessMap: low ? null : load(detail('Plaster001-Roughness')),
       normalScale: new THREE.Vector2(.18, .18),
       roughness: .95,
     };
@@ -26,13 +27,13 @@ export function useMuseumMaterials(low: boolean, invalidate: () => void) {
       olive: new THREE.MeshStandardMaterial({ ...plaster, color: '#59654f' }),
       forest: new THREE.MeshStandardMaterial({ ...plaster, color: '#304337' }),
       oak: new THREE.MeshStandardMaterial({
-        map: load('WoodFloor001-Color', true), color: '#eee4d5',
-        normalMap: low ? null : load('WoodFloor001-NormalGL'),
-        roughnessMap: low ? null : load('WoodFloor001-Roughness'),
-        normalScale: new THREE.Vector2(.25, .25), roughness: .75,
+        map: load(high ? 'WoodFloor001-Color-4K' : 'WoodFloor001-Color', true), color: '#eee4d5',
+        normalMap: low ? null : load(detail('WoodFloor001-NormalGL')),
+        roughnessMap: low ? null : load(detail('WoodFloor001-Roughness')),
+        normalScale: new THREE.Vector2(.25, .25), roughness: .87,
       }),
     } };
-  }, [low, invalidate]);
+  }, [low, high, invalidate]);
   useEffect(() => () => {
     bundle.textures.forEach(texture => texture.dispose());
     Object.values(bundle.materials).forEach(material => material.dispose());
@@ -40,13 +41,13 @@ export function useMuseumMaterials(low: boolean, invalidate: () => void) {
   return bundle.materials;
 }
 
-export function architecturalBox(width: number, height: number, depth: number) {
+export function architecturalBox(width: number, height: number, depth: number, period = 2, offset = 0) {
   const geometry = new THREE.BoxGeometry(width, height, depth);
   const scales = [[depth,height],[depth,height],[width,depth],[width,depth],[width,height],[width,height]];
   const uv = geometry.attributes.uv;
   for (let i = 0; i < uv.count; i++) {
     const [u, v] = scales[Math.floor(i / 4)];
-    uv.setXY(i, uv.getX(i) * u / 2, uv.getY(i) * v / 2);
+    uv.setXY(i, uv.getX(i) * u / period, (uv.getY(i) * v + offset) / period);
   }
   return geometry;
 }

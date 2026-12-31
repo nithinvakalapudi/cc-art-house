@@ -15,7 +15,7 @@ export function selectMuseumArtworks(products: Product[], categories: Category[]
   const gifts = new Set(customGiftTypes.map(gift => String(gift.slug)));
   function classify(product: Product): Exhibition {
     const category = slugs.get(product.category_id || '') || '';
-    if (category === 'devotional-paintings') return 'Heritage Hall';
+    if (['devotional-paintings', 'traditional-art'].includes(category)) return 'Heritage Hall';
     if (gifts.has(category) || /portrait|keepsake/i.test(product.title)) return 'Memory Room';
     return 'Art Studio';
   }
