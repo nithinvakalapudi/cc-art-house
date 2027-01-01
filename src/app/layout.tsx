@@ -54,6 +54,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html suppressHydrationWarning lang="en" data-brick-appearance="light" data-scroll-behavior="smooth">
       <head>
         <script dangerouslySetInnerHTML={{ __html: `(() => {
+          // Remove only the extra whitespace preceding Netlify's injected hosting comment before React hydrates.
+          const charset = document.head.querySelector('meta[charset]');
+          const gap = charset?.nextSibling;
+          if (gap?.nodeType === 3 && !gap.textContent.trim() && gap.nextSibling?.nodeType === 8 && gap.nextSibling.textContent.includes('This site is hosted on Netlify')) gap.remove();
           let saved;
           try { saved = localStorage.getItem('art-house-theme'); } catch {}
           const dark = saved === 'dark' || (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
