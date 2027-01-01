@@ -7,7 +7,8 @@ import NavigationFeedback from '@/components/navigation-feedback';
 import MobileMenu from '@/components/mobile-menu';
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, UserRound } from "lucide-react";
+import CustomerAccountLink from "@/components/customer-account-link";
+import { ArrowUpRight } from "lucide-react";
 import StorefrontFooter from "@/components/storefront-footer";
 import RecoveryRedirect from "@/components/recovery-redirect";
 import StoreMotion from "@/components/store-motion";
@@ -35,6 +36,7 @@ import "./botanical-dark.css";
 import "./storefront-refinements.css";
 import Lotus from "@/components/brand-lotus";
 import "./storefront-footer.css";
+import "./storefront-colours.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettings();
@@ -88,7 +90,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               </nav>
               <div className="craft-header-icons">
                 <SiteControls showContact={settingOn(settings.show_contact)} />
-                <Link href="/account" aria-label="Your account"><UserRound size={19} /></Link>
+                <CustomerAccountLink />
                 <CartCount />
               </div>
             </div>

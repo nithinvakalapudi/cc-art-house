@@ -1,0 +1,101 @@
+/* Shared storefront colour roles. No layout or artwork overrides. */
+:root {
+  --cc-paper:#faf6ee;
+  --cc-surface:#fffdf7;
+  --cc-ink:#14392e;
+  --cc-secondary:#445b51;
+  --cc-accent:#785821;
+  --cc-action:#154332;
+  --cc-action-text:#fffbef;
+  --cc-action-hover:#0b3025;
+  --cc-focus:#906525;
+}
+html[data-theme=dark] {
+  --cc-paper:#101e19;
+  --cc-surface:#1a3128;
+  --cc-ink:#fff8e9;
+  --cc-secondary:#d1dece;
+  --cc-accent:#edcd91;
+  --cc-action:#e9c785;
+  --cc-action-text:#102e24;
+  --cc-action-hover:#f7daa3;
+  --cc-focus:#f6d496;
+  --bot-paper:var(--cc-paper);
+  --bot-header:#12352b;
+  --bot-card:var(--cc-surface);
+  --bot-gold:var(--cc-action);
+  --bot-ink:var(--cc-ink);
+}
+html body:not(:has(.admin-layout)) {
+  --boutique-paper:var(--cc-paper);
+  --boutique-ink:var(--cc-ink);
+  --boutique-accent:var(--cc-action);
+  --retail-paper:var(--cc-paper);
+  --retail-ink:var(--cc-ink);
+  --retail-accent:var(--cc-action);
+  --atelier-paper:var(--cc-paper);
+  --atelier-surface:var(--cc-surface);
+  --atelier-ink:var(--cc-ink);
+  --studio-action:var(--cc-action);
+  --studio-on-action:var(--cc-action-text);
+  background-color:var(--cc-paper);
+  color:var(--cc-ink);
+}
+body:not(:has(.admin-layout)) #main-content :is(.button.primary,.craft-button,.commission-primary,.studio-home-copy a,.museum-primary,.cart-checkout-button,.checkout-boutique-submit,.wishlist-boutique-empty .button,.home-gallery-poster-copy button,.shop-category-pills a[aria-current=page],.account-methods button.selected,.mobile-shop-filter-sheet button[type=submit],.shop-filters button[type=submit]) {
+  background-color:var(--cc-action)!important;
+  border-color:var(--cc-action)!important;
+  color:var(--cc-action-text)!important;
+}
+#main-content :is(.button.primary,.craft-button,.commission-primary,.studio-home-copy a,.museum-primary,.home-gallery-poster-copy button) :is(span,svg) {color:inherit!important}
+#main-content :is(.button.primary,.craft-button,.commission-primary,.museum-primary,.studio-home-copy a):not(:disabled):hover {
+  background-color:var(--cc-action-hover)!important;
+  border-color:var(--cc-action-hover)!important;
+}
+#main-content :is(.artwork-detail-copy h1,.artwork-story h2,.shop-intro h1,.cart-boutique h1,.account-header h1,.wishlist-boutique-hero h1,.checkout-boutique-hero h1,.studio-contact h1,.studio-about h1,.style-results h3,.craft-section-heading h2,.artwork-price,.shop-card-price) {
+  color:var(--cc-ink)!important;
+}
+#main-content :is(.cart-boutique,.checkout-boutique,.account-boutique,.wishlist-boutique,.studio-home,.style-results) {background-color:var(--cc-paper)!important}
+#main-content :is(.style-results article,.craft-category,.cart-boutique .empty-card,.checkout-boutique-card,.account-panel) {
+  background-color:var(--cc-surface)!important;
+  color:var(--cc-ink)!important;
+}
+#main-content .craft-category strong {color:var(--cc-ink)!important;background-color:var(--cc-surface)!important}
+#main-content .style-results article del {color:var(--cc-secondary)!important}
+#main-content .studio-about-values-grid > div > span {color:var(--cc-accent)!important}
+#main-content .contact-form-grid label > span {color:#94341e!important}
+html[data-theme=dark] #main-content .contact-form-grid label > span {color:#ffb9a0!important}
+#main-content .studio-home-hero {background-color:#10382e}
+#main-content .studio-home-hero::before {background:linear-gradient(180deg,transparent 20%,#081e188c 53%,#081e18dc)}
+#main-content .studio-home-copy :is(h1,span) {color:#fffaf0!important;text-shadow:0 1px 5px #081e18}
+#main-content .home-gallery-poster-copy > span {color:#ffe4ae!important;background-color:#10382e}
+#main-content .home-gallery-poster-copy :is(h2,p) {color:#fffaf0!important;text-shadow:0 1px 5px #081e18}
+#main-content .craft-custom-copy .craft-eyebrow {color:#644719!important}
+html[data-theme=dark] #main-content .craft-custom-copy {background-color:var(--cc-surface)!important}
+html[data-theme=dark] #main-content .craft-custom-copy :is(h2,p) {color:var(--cc-ink)!important}
+html[data-theme=dark] #main-content .craft-custom-copy .craft-eyebrow {color:var(--cc-accent)!important}
+html[data-theme=dark] #main-content .artwork-buy-summary strong {color:var(--cc-ink)!important}
+html body:not(:has(.admin-layout)) .mobile-commerce-dock {background-color:var(--cc-surface)!important}
+html body:not(:has(.admin-layout)) .mobile-commerce-dock a {color:var(--cc-secondary)!important}
+html body:not(:has(.admin-layout)) .mobile-commerce-dock a[aria-current=page] {color:var(--cc-accent)!important}
+html body:not(:has(.admin-layout)) .mobile-commerce-dock a[aria-current=page]::after {background-color:var(--cc-accent)!important}
+html body:not(:has(.admin-layout)) .craft-footer {background-color:#10382e!important}
+@media(min-width:801px){
+  html body:not(:has(.admin-layout)) .craft-header {background-color:var(--cc-surface)!important}
+  html body:not(:has(.admin-layout)) .craft-pink-ribbon {background-color:#10382e!important;color:#fffaf0!important}
+}
+
+/* Keep image controls and collection filters legible in either theme. */
+html body:not(:has(.admin-layout)) .craft-pink-ribbon {background-color:#10382e!important;color:#fff8e9!important}
+#main-content :is(.shop-mobile-hero,.shop-intro,.studio-page-hero,.contact-page,.cart-boutique,.checkout-boutique,.account-boutique,.wishlist-boutique-hero) h1,
+#main-content :is(.shop-mobile-hero,.shop-intro,.studio-page-hero,.contact-page,.cart-boutique,.checkout-boutique,.account-boutique,.wishlist-boutique-hero) h1 em {
+  color:var(--cc-ink)!important;
+}
+#main-content :is(.contact-overline,.studio-page-hero .craft-eyebrow,.shop-result-heading,.artwork-detail-copy .craft-eyebrow) {color:var(--cc-accent)!important}
+#main-content .gift-gallery-expand {color:#10382e!important;background-color:#fffaf0!important}
+#main-content .gift-gallery-expand svg {color:#10382e!important}
+#main-content .product-handmade-mark {background-color:#154332!important;color:#fffbef!important}
+#main-content .shop-filter-form button[type=submit] {background:var(--cc-action)!important;border-color:var(--cc-action)!important;color:var(--cc-action-text)!important}
+#main-content .shop-filter-form button[type=submit] :is(svg,span) {color:inherit!important}
+#main-content .shop-filter-form button[type=submit]:hover {background-color:var(--cc-action-hover)!important}
+#main-content :is(.shop-category-pills a:not([aria-current]),.shop-mobile-toolbar button,.shop-mobile-toolbar label) {border-color:var(--cc-accent)!important;color:var(--cc-ink)!important}
+#main-content .studio-home-copy a {text-shadow:none}

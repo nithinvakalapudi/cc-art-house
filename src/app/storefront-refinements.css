@@ -194,3 +194,96 @@ html body .artwork-detail-copy .artwork-buy-bar .craft-button:focus-visible {out
   html body .artwork-detail-copy .artwork-buy-bar .craft-button {padding-inline:6px;font-size:clamp(14px,4vw,16px)}
 }
 @media(max-width:355px){html body .artwork-detail-copy .artwork-buy-bar .craft-button{gap:6px;font-size:13px}}
+
+/* Inline desktop counterpart of the fixed mobile purchase bar. */
+@media (min-width: 601px) {
+  .artwork-detail-copy .artwork-buy-bar {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: clamp(12px, 2vw, 26px);
+    align-items: center;
+    padding: 12px 14px 12px 20px;
+    border: 1px solid var(--atelier-line, #dfd6c4);
+    border-radius: 16px;
+    background: var(--atelier-surface, #fffcf5);
+  }
+  .artwork-buy-bar .artwork-buy-summary {
+    display: grid;
+    gap: 3px;
+    white-space: nowrap;
+    color: #153f30;
+  }
+  .artwork-buy-bar .artwork-buy-summary::before {
+    content: "Price";
+    font: 600 11px/1.2 "DM Sans Variable", sans-serif;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: #746040;
+  }
+  .artwork-buy-bar .artwork-buy-summary strong {
+    font: 700 20px/1.2 "DM Sans Variable", sans-serif;
+    font-variant-numeric: tabular-nums;
+    color: inherit;
+  }
+  html[data-theme=dark] .artwork-detail-copy .artwork-buy-bar { background: #172820; border-color: #496354; }
+  html[data-theme=dark] .artwork-buy-bar .artwork-buy-summary { color: #fff5df; }
+  html[data-theme=dark] .artwork-buy-bar .artwork-buy-summary::before { color: #dfc698; }
+}
+
+/* Customer entry stays visible even when the navigation collapses. */
+html body .craft-header .craft-header-icons > a.customer-account-link[href="/account"] {
+  display:inline-flex!important;align-items:center;justify-content:center;gap:6px;
+  width:auto!important;min-width:max-content!important;flex:none;
+  height:40px!important;white-space:nowrap;padding:0 14px!important;
+  border-radius:22px;background:#174535!important;color:#fffaf0!important;
+  font:600 14px/1.2 "DM Sans Variable",sans-serif;
+}
+html[data-theme=dark] body .craft-header .craft-header-icons > a.customer-account-link[href="/account"] {
+  background:#edd09a!important;color:#142f26!important;
+}
+.craft-header .customer-account-link:focus-visible {outline:3px solid #b7853c;outline-offset:3px}
+@media (max-width:800px) {
+  html body .craft-header .craft-header-icons > a.customer-account-link[href="/account"] {
+    height:36px!important;padding:0 12px!important;font-size:13px;margin-inline:4px;
+  }
+  .craft-header .customer-account-link svg,html body .craft-header .craft-header-icons .wishlist-count-link {display:none!important}
+}
+@media(max-width:365px){
+  html body .craft-header .craft-header-icons > a[href="/cart"] {display:none!important}
+}
+/* Mobile masthead: five customer shortcuts. */
+@media(max-width:800px){
+  html body:not(:has(.admin-layout)) header.craft-header {
+    background:#10382e!important; color:#fff7e6!important;
+    border-bottom:1px solid #c5a369!important;box-shadow:0 3px 14px #142d211c;
+  }
+  html body:not(:has(.admin-layout)) header.craft-header .craft-header-inner {
+    background:transparent!important;min-height:68px!important;
+    padding:8px clamp(6px,2.6vw,20px)!important; gap:4px;
+  }
+  html body:not(:has(.admin-layout)) header.craft-header .craft-brand-block {gap:clamp(2px,1.25vw,12px)}
+  html body:not(:has(.admin-layout)) header.craft-header .craft-brand,
+  html body:not(:has(.admin-layout)) header.craft-header .craft-brand-name {
+    color:#fff6e4!important;white-space:nowrap;font:normal 400 clamp(17px,5.1vw,27px)/1.1 Georgia,serif!important;
+    letter-spacing:-.045em!important;
+  }
+  html body:not(:has(.admin-layout)) header.craft-header .brand-lotus {width:clamp(22px,7vw,32px)!important;height:auto!important;color:#efd199!important;}
+
+  html body:not(:has(.admin-layout)) header.craft-header .mobile-menu-button {
+    color:#eed39a!important;width:32px!important;min-width:32px!important;
+  }
+  html body:not(:has(.admin-layout)) header.craft-header .craft-header-icons :is(a[href],button.icon-control) {
+    display:inline-flex!important;align-items:center;justify-content:center;
+    width:clamp(32px,9.6vw,48px)!important;min-width:0!important;height:44px!important;
+    flex:none;margin:0!important;padding:0!important;border:0!important;
+    background:transparent!important;color:#f1d49a!important;box-shadow:none!important;
+  }
+  html body:not(:has(.admin-layout)) header.craft-header .craft-header-icons :is(a[href],button.icon-control) svg {
+    display:block!important;width:20px!important;height:20px!important;stroke-width:1.8;color:inherit!important;
+  }
+  header.craft-header .customer-account-link span {display:none}
+  header.craft-header .craft-header-icons :focus-visible {outline:2px solid #f1d49a;outline-offset:-2px}
+}
+@media(max-width:375px){
+  html body:not(:has(.admin-layout)) header.craft-header .craft-brand .brand-lotus {display:none!important}
+}

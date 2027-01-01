@@ -15,6 +15,8 @@ const product = z.object({
   discount_percent: z.coerce.number().min(0).max(95),
   medium: z.string().trim().max(120),
   dimensions: z.string().trim().max(120),
+  framing_details: z.string().trim().max(160).optional(),
+  dispatch_details: z.string().trim().max(160).optional(),
   description: z.string().trim().max(5000),
   inspiration: z.string().trim().max(3000), care_instructions: z.string().trim().max(1500),
   creation_hours: z.string(), edition_number: z.string(), edition_total: z.string(),
@@ -60,7 +62,10 @@ function parseProduct(form: FormData) {
   const finalPrice = discounted(basePrice);
   return { values: {
     title: d.title, slug: d.slug, price: finalPrice, original_price: d.discount_percent > 0 ? basePrice : null, medium: d.medium || null,
-    dimensions: d.dimensions || null, description: d.description || null,
+    dimensions: d.dimensions || null,
+    ...(d.framing_details !== undefined && { framing_details: d.framing_details || null }),
+    ...(d.dispatch_details !== undefined && { dispatch_details: d.dispatch_details || null }),
+    description: d.description || null,
     image_url: d.image_url || null, category_id: d.category_id || null,
     available: d.available === 'true', published: form.has('published'),
     featured: form.has('featured'), archived: form.has('archived'), inspiration: d.inspiration || null,

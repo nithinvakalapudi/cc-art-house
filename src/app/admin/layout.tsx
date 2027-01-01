@@ -1,3 +1,5 @@
+import '../studio-admin.css';
+import '../studio-workspace.css';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ArrowUpRight, LockKeyhole, Store } from 'lucide-react';
@@ -26,10 +28,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </aside>
       <section className="admin-workspace">
         <header className="admin-topbar">
-          <div><span className="admin-topbar-kicker">CC ART WORKS / STUDIO</span><span className="admin-topbar-title">Management dashboard</span></div>
+          <div><span className="admin-topbar-kicker">CC ART WORKS</span><span className="admin-topbar-title">Studio workspace</span></div>
           <div className="admin-topbar-right"><AdminThemeToggle /><span className={`admin-role-tag ${role}`}>{role === 'owner' ? 'OWNER' : role === 'admin' ? 'EDITOR' : 'VIEWER'}</span><Link className="admin-topbar-store" href="/">Visit shop<ArrowUpRight size={14}/></Link><AdminLogoutButton /></div>
         </header>
-        <main className="admin-main">{children}</main>
+        <div className="admin-main">{children}</div>
       </section>
     </div>
   );

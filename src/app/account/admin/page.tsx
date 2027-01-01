@@ -1,5 +1,7 @@
 'use client';
 
+import '../../studio-admin.css';
+import { ArrowLeft, LockKeyhole } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -48,19 +50,25 @@ export default function AdminSignIn() {
     }
   }
 
-  return <>
-    <div className="page-header account-header"><div className="eyebrow">STUDIO ACCESS</div><h1>Admin sign in</h1><p>Manage paintings, requests and your studio team.</p></div>
-    <div className="content account-content"><div className="panel account-panel">
-      <p className="account-kicker">FOR INVITED ADMINS</p><h2>Welcome to your studio</h2>
-      <p>Sign in with the email and password assigned to your admin account.</p>
-      <form onSubmit={signIn} className="account-form">
+  return <section className="studio-access" aria-labelledby="studio-access-title">
+    <div className="studio-entry">
+      <div className="studio-illustration" aria-hidden="true">
+        <span>CC Art Works</span>
+        <strong>The studio</strong>
+      </div>
+      <div className="studio-credentials">
+        <div className="studio-caption"><LockKeyhole size={14} aria-hidden="true"/> Invited team members</div>
+        <h1 id="studio-access-title">Admin sign in</h1>
+        <p>Use your studio account to manage artwork, orders and requests.</p>
+        <form onSubmit={signIn} className="account-form">
         <label className="field">Admin email<input type="email" autoComplete="username" required value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" /></label>
         <label className="field">Password<PasswordField autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} /></label>
         <button className="button primary account-submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in to studio'}</button>
       </form>
-      <p className="account-admin-link"><Link href="/account/reset-password">Forgot your password?</Link></p>
-      <p role="status" className="account-message">{message}</p>
-      <p className="account-admin-link"><Link href="/account">Customer sign in</Link></p>
-    </div></div>
-  </>;
+        <p role="status" className="studio-feedback">{message}</p>
+        <Link className="studio-reset" href="/account/reset-password">Forgot your password?</Link>
+        <Link className="studio-customer" href="/account"><ArrowLeft size={16}/> Customer sign in</Link>
+      </div>
+    </div>
+  </section>;
 }

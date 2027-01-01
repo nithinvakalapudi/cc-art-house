@@ -1,5 +1,7 @@
 'use client';
 
+import { useState, useRef } from 'react';
+import { Search, Menu, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -24,7 +26,7 @@ const primaryItems = [
   { href: '/admin/needs-attention', label: 'Needs attention', icon: FileCheck2 },
   { href: '/admin/orders', label: 'Orders', icon: ClipboardList },
   { href: '/admin/operations', label: 'Store operations', icon: FileCheck2 },
-  { href: '/admin/products', label: 'Paintings', icon: Image },
+  { href: '/admin/products', label: 'Catalogue', icon: Image },
   { href: '/admin/custom-orders', label: 'Custom requests', icon: WandSparkles },
   { href: '/admin/messages', label: 'Messages', icon: Mail },
 ];
@@ -55,7 +57,7 @@ export default function AdminNavigation({ role }: { role: 'owner' | 'admin' | 'v
     const Icon = item.icon;
     return (
       <Link
-        key={item.href}
+        key={item.href} prefetch={false} onClick={()=>{menu.current?.close();setQuery('')}}
         href={item.href}
         className={`admin-nav-link${active ? ' is-active' : ''}${compact ? ' is-compact' : ''}`}
         aria-current={active ? 'page' : undefined}
@@ -67,21 +69,34 @@ export default function AdminNavigation({ role }: { role: 'owner' | 'admin' | 'v
     );
   };
 
-  return (
-    <>
-      <nav className="admin-desktop-nav" aria-label="Admin sections">
-        <span className="admin-nav-heading">WORKSPACE</span>
-        {primaryItems.map((item) => link(item))}
-        <span className="admin-nav-heading admin-nav-heading-spaced">STORE TOOLS</span>
-        {storeItems.map((item) => link(item))}
-        {role === 'owner' && <span className="admin-nav-heading admin-nav-heading-spaced">ACCESS</span>}
-        {role === 'owner' && link(items[items.length - 1])}
-      </nav>
-      <nav className="admin-mobile-nav" aria-label="Admin sections">
-        {items.map((item) => link(item, true))}
-      </nav>
-    </>
-  );
+  const [query,setQuery] = useState('');
+  const menu = useRef<HTMLDialogElement>(null);
+  const groups = [
+    ['Daily work','', 'needs-attention','orders','custom-orders','messages','operations'],
+    ['Catalogue','products','inventory','catalogue-checks','pricing'],
+    ['Customers & sales','customers','customer-activity','promotions','gift-cards','wallet'],
+    ['Reports','analytics','insights','studio-planning','activity'],
+    ['Management','delivery','settings','team']
+  ];
+  const matches = items.filter(i=>(i.label+' '+i.href.split('/').pop()).toLowerCase().includes(query.trim().toLowerCase()));
+  const sections = <>
+    <label className="studio-find"><Search size={17} aria-hidden/><input type="search" placeholder="Find a section" aria-label="Find a section" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+    {groups.map(([name,...routes])=>{
+      const entries=routes.flatMap(route=>matches.filter(i=>i.href===(route?'/admin/'+route:'/admin')));
+      return entries.length ? <div className="studio-links" key={name}><span className="admin-nav-heading">{name}</span>{entries.map(item=>link(item))}</div>:null;
+    })}
+    {!matches.length && <p role="status">No matching sections</p>}
+  </>;
+  return <>
+    <nav className="admin-desktop-nav" aria-label="Admin sections">{sections}</nav>
+    <nav className="admin-mobile-nav" aria-label="Quick links">
+      {['/admin','/admin/orders','/admin/products'].map(url=>link(items.find(i=>i.href===url)!,true))}
+      <button className="studio-browse" type="button" aria-haspopup="dialog" onClick={()=>{setQuery('');menu.current?.showModal()}}><Menu size={18}/>Menu</button>
+    </nav>
+    <dialog ref={menu} className="studio-directory" aria-label="Studio menu" onClose={()=>setQuery('')}>
+      <div><strong>Studio menu</strong><button type="button" onClick={()=>menu.current?.close()} aria-label="Close menu"><X size={20}/></button></div>
+      <nav aria-label="All sections">{sections}</nav>
+    </dialog>
+
+  </>;
 }
-
-
