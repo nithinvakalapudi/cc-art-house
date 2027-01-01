@@ -2,15 +2,15 @@
 
 import Link from 'next/link';
 import {useTranslation} from './language-provider';
-import { Home, Store, Image, Heart, UserRound } from 'lucide-react';
+import { Home, Store, Image, Heart, ShoppingBag } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 
 const items = [
   { href: '/', label: 'Home', Icon: Home },
   { href: '/shop', label: 'Shop', Icon: Store },
   { href: '/gallery', label: 'Gallery', Icon: Image },
-  { href: '/wishlist', label: 'Wishlist', Icon: Heart },
-  { href: '/account', label: 'Account', Icon: UserRound },
+  { href: '/wishlist', label: 'Saved', Icon: Heart },
+  { href: '/cart', label: 'Bag', Icon: ShoppingBag },
 ];
 
 export default function MobileCommerceDock() {

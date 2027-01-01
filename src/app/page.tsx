@@ -51,7 +51,7 @@ export default async function Home() {
     .slice(0, 6);
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }} />
-    <MobileBoutique products={products} categories={categories} />
+    <MobileBoutique />
     <section className={settings.hero_image_url === "/artist-gallery/traditional-portrait-optimized.webp" ? "craft-hero craft-hero-framed" : "craft-hero"}>
       <div className="craft-hero-copy">
         <span className="craft-eyebrow">{settings.hero_eyebrow === "THE ART OF MAKING IT PERSONAL" ? "THE BEAUTY OF HANDMADE" : settings.hero_eyebrow}</span>
@@ -59,7 +59,7 @@ export default async function Home() {
         <p>{settings.hero_description === "Handmade paintings for the corners you love, the people you cherish, and the stories worth keeping." ? "Handmade with love. Inspired by your memories. Created exclusively for you." : settings.hero_description}</p>
         <div className="craft-actions"><Link className="craft-button" href="/shop">Explore collection <ArrowRight size={18}/></Link><Link className="craft-outline-button" href="/custom-art">Create custom artwork <ArrowRight size={17}/></Link></div>
       </div>
-      <div className="craft-hero-image"><Image src={settings.hero_image_url} alt="Featured handmade artwork" fill priority sizes="(max-width: 800px) 100vw, 48vw" quality={85} /></div>
+      <div className="craft-hero-image"><Image src={settings.hero_image_url === "/artist-gallery/traditional-portrait-optimized.webp" ? "/studio-hero-framed.webp" : settings.hero_image_url} alt="Featured handmade artwork" fill priority sizes="(max-width: 800px) 100vw, 48vw" quality={85} /></div>
     </section>
 
     <section className="craft-promise" aria-label="Buying from the studio">

@@ -72,7 +72,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <div className="craft-brand-block">
               <MobileMenu brand={settings.site_name} links={mobileLinks} />
               <div className="craft-brand-copy">
-                <Link className="craft-brand" href="/"><Lotus className="brand-lotus"/><span className="craft-brand-name">{settings.site_name}<span>.</span></span></Link>
+                <Link className="craft-brand" href="/"><Lotus className="brand-lotus" seal/><span className="craft-brand-name">{settings.site_name}</span></Link>
                 <p className="craft-tagline">{settings.site_tagline}</p>
               </div>
             </div>

@@ -119,7 +119,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     <section className="gift-product-information panel" aria-label="Product information">
       <nav aria-label="Product details" className="gift-detail-nav">
         <a href="#gift-description">Description</a>
-        {(painting.medium || painting.care_instructions) && <a href="#gift-care">Materials &amp; care</a>}
+        {(painting.medium || painting.care_instructions) && <a href="#gift-care">Gift details</a>}
         <a href="#gift-delivery">Shipping &amp; delivery</a>
         <a href="#artwork-reviews">Reviews</a>
       </nav>
@@ -127,8 +127,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         <div><h2>Description</h2><p>{painting.description || 'Choose a finished size and upload the photo you would like the studio to use.'}</p></div>
         <aside><Gift aria-hidden="true"/><strong>Make it yours</strong><p>Turn a favourite memory into a handmade gift.</p></aside>
       </div>
-      {(painting.medium || painting.care_instructions) && <div id="gift-care"><h2>Materials and care</h2><p>{painting.medium}</p><p>{painting.care_instructions}</p></div>}
-      <div id="gift-delivery"><h2>Shipping &amp; delivery</h2><p>Delivery charges are shown at checkout. Pay in cash on delivery.</p></div>
+      {(painting.medium || painting.care_instructions) && <div id="gift-care"><h2>Gift details</h2>{painting.medium && <p>{painting.medium}</p>}{painting.care_instructions && <p>{painting.care_instructions}</p>}</div>}
+      <div id="gift-delivery"><h2>Shipping &amp; delivery</h2><p>{painting.dispatch_details}</p><p>Delivery charges are shown at checkout. Pay in cash on delivery.</p></div>
       <div id="artwork-reviews"><Suspense fallback={null}><ProductReviews productId={painting.id}/></Suspense></div>
     </section>
     <div className="gift-benefits-mobile content">{benefits}</div>
@@ -141,16 +141,18 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       <div className="artwork-detail-copy">
         <span className="craft-eyebrow">ORIGINAL ARTWORK</span><h1>{painting.title}</h1><div className="artwork-price-row">{discount>0&&<s aria-label={`Original price ${priceLabel(painting.original_price)}`}>{priceLabel(painting.original_price)}</s>}<p className="artwork-price">{priceLabel(painting.price)}</p>{discount>0&&<span>{discount}% OFF</span>}</div>
         <ProductAvailabilityBadge available={painting.available && painting.stock_quantity !== 0} stock={painting.stock_quantity} onRequest={Number(painting.price) === 0}/>
-        {painting.description && <div className="artwork-story"><h2>The story behind the piece</h2><p>{painting.description}</p>{painting.inspiration&&<p><strong>Artist’s inspiration:</strong> {painting.inspiration}</p>}</div>}
+        {painting.description && <div className="artwork-story"><h2>About the artwork</h2><p>{painting.description}</p>{painting.inspiration&&<p><strong>Artist’s inspiration:</strong> {painting.inspiration}</p>}</div>}
         <dl className="artwork-facts">
-          {painting.medium&&<div><dt>Medium and materials</dt><dd>{painting.medium}</dd></div>}{painting.dimensions&&<div><dt>Dimensions</dt><dd>{painting.dimensions}</dd></div>}{painting.creation_hours&&<div><dt>Time to create</dt><dd>{painting.creation_hours} hours</dd></div>}
+          {painting.medium&&<div><dt>Artwork type</dt><dd>{painting.medium}</dd></div>}{painting.dimensions&&<div><dt>Dimensions</dt><dd>{painting.dimensions}</dd></div>}{painting.framing_details && <div><dt>Framing</dt><dd>{painting.framing_details}</dd></div>}
+          {painting.dispatch_details && <div><dt>Dispatch</dt><dd>{painting.dispatch_details}</dd></div>}
+          {painting.creation_hours&&<div><dt>Time to create</dt><dd>{painting.creation_hours} hours</dd></div>}
           <div><dt>Authenticity</dt><dd>{painting.authenticity_code} · Original {painting.edition_total?`${painting.edition_number||1} of ${painting.edition_total}`:'1 of 1'}</dd></div>
           {painting.care_instructions&&<div><dt>Care guide</dt><dd>{painting.care_instructions}</dd></div>}{painting.palette?.length>0&&<div><dt>Colour palette</dt><dd>{painting.palette.join(', ')}</dd></div>}{painting.room_tags?.length>0&&<div><dt>Suggested rooms</dt><dd>{painting.room_tags.join(', ')}</dd></div>}
         </dl>
         {artistSource&&<p className="artwork-source"><a href={artistSource.source} target="_blank" rel="noopener noreferrer">See the original artist post ↗</a></p>}
         {painting.artist_video_url&&<a className="button outline artist-video-link" href={painting.artist_video_url} target="_blank" rel="noopener noreferrer">Watch the artist’s studio message ↗</a>}
         {Number(painting.price)>0&&painting.available&&painting.stock_quantity!==0?<div className="artwork-buy-bar"><div className="artwork-buy-summary"><strong>{priceLabel(painting.price)}</strong></div><AddToCartButton item={{id:painting.id,slug:painting.slug,title:painting.title,price:Number(painting.price),image_url:painting.image_url}}/></div>:<p className="artwork-order-note">{Number(painting.price)===0?'This painting is available by custom quote. ':'This painting has been sold. '}<Link href="/custom-art">Request a similar artwork <ArrowRight size={15}/></Link></p>}
-        <WishlistButton id={painting.id}/><PremiumArtworkActions productId={painting.id}/><p className="artwork-order-note">Pay on delivery. Enter your PIN at checkout for a delivery estimate. Contact the studio to confirm framing, packaging, or dispatch timing for this piece.</p>
+        <WishlistButton id={painting.id}/><PremiumArtworkActions productId={painting.id}/><p className="artwork-order-note">Pay on delivery. Enter your PIN at checkout for a delivery estimate. {(!painting.framing_details || !painting.dispatch_details) && ' Contact the studio for any framing or dispatch details not listed above.'}</p>
       </div>
     </div>
     <div className="content"><ArtworkPreview image={painting.image_url} title={painting.title} dimensions={painting.dimensions}/>{painting.reference_image_url&&painting.completed_image_url&&<section className="before-after panel"><p className="craft-eyebrow">FROM MEMORY TO ART</p><h2>Reference and finished painting</h2><div><figure><Image width={800} height={800} src={painting.reference_image_url} alt="Customer reference supplied with permission"/><figcaption>Reference</figcaption></figure><figure><Image width={800} height={800} src={painting.completed_image_url} alt={`Completed ${painting.title}`}/><figcaption>Finished artwork</figcaption></figure></div></section>}</div>

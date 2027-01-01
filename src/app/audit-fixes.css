@@ -114,8 +114,8 @@ html[data-admin-theme=dark] .admin-main .order-update-form textarea {
     padding: 10px 12px; border: 1px solid var(--atelier-line); border-radius: 14px;
     background: var(--atelier-surface); color: var(--atelier-ink); box-shadow: 0 6px 24px #0003;
   }
-  .artwork-buy-summary { display: grid; }
-  .artwork-buy-bar .craft-button { min-height: 44px; margin: 0; }
+  .artwork-buy-summary { display: block; flex: none; white-space: nowrap; }
+  .artwork-buy-bar .craft-button { flex: 1; min-height: 44px; margin: 0; }
   body:has(.artwork-buy-bar) .floating-tools { bottom: calc(155px + env(safe-area-inset-bottom)) !important; }
 }
 
