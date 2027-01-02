@@ -1,3 +1,5 @@
+import AdminListingDraft from '../admin-listing-draft';
+import AdminListingReview from '../admin-listing-review';
 import AdminArtworkDetails from "../admin-artwork-details";
 import AdminListingIdentity from '@/components/admin-listing-identity';
 import AdminCatalogueImage from '@/components/admin-catalogue-image';
@@ -46,6 +48,7 @@ export default async function EditPainting({ params, searchParams }: { params: P
         <label className="field full">Artwork story and maker’s note<textarea name="description" rows={5} defaultValue={painting.description || ''} /></label>
         <AdminArtworkDetails painting={painting} />
         <div className="full"><AdminCatalogueImage name="image_url" label="Main listing image" initialUrl={painting.image_url || ''} /></div>
+        <AdminListingDraft />
         {(['Detail view', 'Framed view', 'In a room for scale'] as const).map((label, index) => {
           const image = images?.find(item => item.sort_order === index + 1);
           return <div className="admin-gallery-pair" key={label}><AdminCatalogueImage name={`gallery_url_${index + 1}`} label={`${label} image`} initialUrl={image?.url || ''} /><label className="field">Image description<input name={`gallery_alt_${index + 1}`} defaultValue={image?.alt_text || ''} maxLength={180} /></label></div>;
@@ -54,6 +57,7 @@ export default async function EditPainting({ params, searchParams }: { params: P
         <label><input type="checkbox" name="published" defaultChecked={painting.published} /> Publish in shop</label>
         <label><input type="checkbox" name="featured" defaultChecked={painting.featured} /> Featured</label>
         <label><input type="checkbox" name="archived" defaultChecked={painting.archived} /> Archive</label>
+        <AdminListingReview categories={categories ?? []} shopHref={painting.published && !painting.archived ? `/shop/${painting.slug}` : undefined} />
         <AdminSubmitButton>Save changes</AdminSubmitButton>
       </form>
     </div>

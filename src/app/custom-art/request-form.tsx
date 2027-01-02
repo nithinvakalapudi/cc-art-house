@@ -30,6 +30,45 @@ export default function CustomArtForm({ signedIn, email, replyEstimate }: { sign
     } catch { /* The form remains usable without storage. */ }
   }, []);
   const [stage, setStage] = useState<'details' | 'artwork' | 'review'>('details');
+  const [drafting, setDrafting] = useState(false);
+  const [draftMessage, setDraftMessage] = useState('');
+
+  async function draftPreferences() {
+    const form = formRef.current;
+    if (!form || drafting) return;
+    const fields = new FormData(form);
+    const idea = String(fields.get('description') ?? '').trim();
+    if (idea.length < 10) {
+      setDraftMessage('Write a short idea first so Gemini has something to work with.');
+      return;
+    }
+    setDrafting(true);
+    setDraftMessage('Drafting preferences…');
+    try {
+      const response = await fetch('/api/custom-art-draft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idea, type: fields.get('painting_type') ?? '' }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      let filled = 0;
+      for (const name of ['style', 'medium', 'complexity', 'colors']) {
+        const field = form.elements.namedItem(name);
+        const suggestion = result.draft[name];
+        if (!(field instanceof HTMLInputElement) || field.value.trim() || typeof suggestion !== 'string' || !suggestion.trim()) continue;
+        field.value = suggestion.trim();
+        const section = field.closest('details');
+        if (section) section.open = true;
+        filled++;
+      }
+      setDraftMessage(filled ? 'Preferences added. Review and edit them before sending your request.' : 'No blank preferences could be filled from this idea.');
+    } catch (error) {
+      setDraftMessage(error instanceof Error ? error.message : 'Could not draft preferences.');
+    } finally {
+      setDrafting(false);
+    }
+  }
   const [review, setReview] = useState({ type: '', idea: '' });
   function move(next: typeof stage, focusReferences = false) {
     setStage(next);
@@ -126,6 +165,11 @@ export default function CustomArtForm({ signedIn, email, replyEstimate }: { sign
       <div className="custom-form-card-heading"><span><Brush size={20}/></span><div><h3 data-stage-heading tabIndex={-1}>Describe your artwork</h3><p>Share the story, mood, people, place, and feeling you want the painting to hold.</p></div></div>
 
       <label className="field"><span>Your idea</span><textarea required name="description" minLength={10} maxLength={5000} rows={6} placeholder="Tell us what you imagine, who or what should appear, and what makes this artwork meaningful…"/></label>
+      {signedIn && <div>
+        <button type="button" className="button outline" disabled={drafting} onClick={draftPreferences}>Fill details with AI</button>
+        <p className="muted">Write your idea first. The form uses it to suggest a style, medium, colours, and composition details in the fields below. Your idea stays as you wrote it.</p>
+        <p role="status">{draftMessage}</p>
+      </div>}
       <details><summary>Size, medium and other preferences (optional)</summary><div className="custom-text-grid">
         {requestFields.map(field => <label className="field custom-guided-field" key={field.name}>{field.label}<input name={field.name} minLength={2} maxLength={field.name === 'complexity' ? 500 : field.name === 'size' ? 120 : 200} placeholder={field.placeholder}/><small>{field.help}</small></label>)}
       </div>
@@ -159,7 +203,7 @@ export default function CustomArtForm({ signedIn, email, replyEstimate }: { sign
 
     </div>}
     {message && <div role="alert" className="custom-form-error">{message}</div>}
-    <button className="commission-primary" type="submit" disabled={busy}>{busy ? 'Sending your request…' : stage === 'details' ? 'Continue to artwork' : stage === 'artwork' ? 'Review request' : signedIn ? 'Send my custom art request' : 'Save draft and sign in'}<ArrowRight size={19}/></button>
+    <button className="commission-primary" type="submit" disabled={busy || drafting}>{busy ? 'Sending your request…' : stage === 'details' ? 'Continue to artwork' : stage === 'artwork' ? 'Review request' : signedIn ? 'Send my custom art request' : 'Save draft and sign in'}<ArrowRight size={19}/></button>
     {stage !== 'details' && <button className="button outline commission-back" type="button" onClick={() => move(stage === 'review' ? 'artwork' : 'details')}>{stage === 'review' ? 'Back to artwork details' : 'Back to your details'}</button>}
     <p className="custom-submit-note">No payment is taken now. The studio confirms the quote, timeline, and payment plan with you first.</p>
   </form>;

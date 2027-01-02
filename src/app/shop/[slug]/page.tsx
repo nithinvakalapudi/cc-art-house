@@ -141,7 +141,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       <div className="artwork-detail-copy">
         <span className="craft-eyebrow">ORIGINAL ARTWORK</span><h1>{painting.title}</h1><div className="artwork-price-row">{discount>0&&<s aria-label={`Original price ${priceLabel(painting.original_price)}`}>{priceLabel(painting.original_price)}</s>}<p className="artwork-price">{priceLabel(painting.price)}</p>{discount>0&&<span>{discount}% OFF</span>}</div>
         <ProductAvailabilityBadge available={painting.available && painting.stock_quantity !== 0} stock={painting.stock_quantity} onRequest={Number(painting.price) === 0}/>
-        {painting.description && <div className="artwork-story"><h2>About the artwork</h2><p>{painting.description}</p>{painting.inspiration&&<p><strong>Artist’s inspiration:</strong> {painting.inspiration}</p>}</div>}
+        {painting.description && <div className="artwork-story"><h2>About the artwork</h2><p>{painting.description}</p>{painting.inspiration&&<p><strong>Inspiration and themes:</strong> {painting.inspiration}</p>}</div>}
         <dl className="artwork-facts">
           {painting.medium&&<div><dt>Artwork type</dt><dd>{painting.medium}</dd></div>}{painting.dimensions&&<div><dt>Dimensions</dt><dd>{painting.dimensions}</dd></div>}{painting.framing_details && <div><dt>Framing</dt><dd>{painting.framing_details}</dd></div>}
           {painting.dispatch_details && <div><dt>Dispatch</dt><dd>{painting.dispatch_details}</dd></div>}

@@ -18,7 +18,7 @@ export async function POST(request:Request){
  const key=process.env.OPENAI_API_KEY;
  const service=serviceDb();
  const rateKey=process.env.SUPABASE_SERVICE_ROLE_KEY;
- if(!key)return NextResponse.json({error:'AI recommendations are not configured. Use shop filters.'},{status:503});
+ if(!key)return NextResponse.json({error:'Recommendations are not configured. Use shop filters.'},{status:503});
  if(!service||!rateKey)return NextResponse.json({error:'Recommendations unavailable. Try shop filters.'},{status:503});
  const ip=request.headers.get('x-nf-client-connection-ip')??'unavailable';
  const hash=createHmac('sha256',rateKey).update('recommendations:'+ip).digest('hex');

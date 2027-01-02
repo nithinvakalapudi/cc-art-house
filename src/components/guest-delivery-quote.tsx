@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { createBrowserClient } from '@supabase/ssr';
+import { deliveryPrice, freeDeliveryMessage } from '@/lib/delivery-pricing';
 import { useCart } from './cart-store';
 
 type Quote = { priced: boolean; zone: string; fee: number; estimated_days: number };
@@ -40,7 +41,7 @@ export default function GuestDeliveryQuote() {
   if (!items.length) return null;
 
   return <section className="panel guest-delivery-quote">
-    <h2>Check delivery or pickup</h2>
+    <h2>Check delivery</h2>
     <form onSubmit={check}>
       <label className="field">PIN code
         <input name="postalCode" autoComplete="postal-code" inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} required disabled={pending} onChange={() => { setQuote(null); setError(''); }} />
@@ -50,9 +51,9 @@ export default function GuestDeliveryQuote() {
     <div role="status">
       {error && <p>{error}</p>}
       {quote && (quote.priced
-        ? <p><strong>{subtotal >= 2000 || !quote.fee ? 'Free delivery' : '₹' + Number(quote.fee).toLocaleString('en-IN')}</strong> to {quote.zone}{arrival && <> · Estimated arrival {arrival}</>}.</p>
+        ? <p><strong>{deliveryPrice(subtotal, Number(quote.fee)) === 0 ? 'Free delivery' : '₹' + Number(quote.fee).toLocaleString('en-IN')}</strong> to {quote.zone}{arrival && <> · Estimated arrival {arrival}</>}.</p>
         : <p>The studio will confirm the delivery charge and timing for this PIN code before payment.</p>)}
     </div>
-    <p><strong>Free studio pickup</strong> near Kundalahalli Gate, Bengaluru. Choose pickup at checkout to arrange a collection time.</p>
+    <p>{freeDeliveryMessage}</p>
   </section>;
 }

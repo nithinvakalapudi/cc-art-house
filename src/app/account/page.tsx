@@ -27,16 +27,7 @@ import { createBrowserClient } from '@supabase/ssr';
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const db = url && key ? createBrowserClient(url, key) : null;
-type Mode = 'email' | 'phone';
-
-function normalizePhone(input: string) {
-  const number = input.trim().replace(/[\s()-]/g, '');
-  if (/^[6-9]\d{9}$/.test(number)) return '+91' + number;
-  if (/^91[6-9]\d{9}$/.test(number)) return '+' + number;
-  return /^\+[1-9]\d{7,14}$/.test(number) ? number : null;
-}
-
-function authErrorMessage(error: { code?: string; message: string }, mode: Mode) {
+function authErrorMessage(error: { code?: string; message: string }) {
   const message = error.message.toLowerCase();
 
   if (error.code?.includes('rate_limit') || message.includes('rate limit') || message.includes('too many')) {
@@ -47,18 +38,13 @@ function authErrorMessage(error: { code?: string; message: string }, mode: Mode)
   }
 
   if (error.code === 'otp_disabled' || message.includes('signups not allowed for otp') || message.includes('otp is disabled')) {
-    return `Use the ${mode === 'phone' ? 'mobile number' : 'email'} you signed up with, or choose “Create an account” if you’re new.`;
+    return 'Use the email you signed up with, or choose “Create an account” if you’re new.';
   }
-  if (mode === 'phone' && (['phone_provider_disabled', 'sms_provider_not_found', 'sms_send_failed'].includes(error.code ?? '') || message.includes('unsupported phone provider'))) {
-    return 'We couldn’t send an SMS right now. Try again later or use Email code.';
-  }
-
   return error.message;
 }
 
 export default function Account() {
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>('email');
   const [intent, setIntent] = useState<'sign-in' | 'sign-up'>('sign-in');
   const [name, setName] = useState('');
   const [identifier, setIdentifier] = useState('');
@@ -136,22 +122,19 @@ export default function Account() {
     if (busy || (otpSent && Date.now() < resendUntil)) return;
     if (!db) { setMessage('Account sign-in is temporarily unavailable.'); return; }
     setBusy(true); setMessage('');
-    const value = mode === 'phone' ? normalizePhone(identifier) : identifier.trim();
-    if (!value) { setBusy(false); setMessage('Enter a 10-digit Indian mobile number or include the international country code.'); return; }
+    const value = identifier.trim();
+    if (!value) { setBusy(false); setMessage('Enter your email address.'); return; }
     if (intent === 'sign-up' && name.trim().length < 2) { setBusy(false); setMessage('Enter your full name.'); return; }
     const isResend = otpSent;
     if (!isResend) setOtp('');
-    setOtpSent(true);
     const options = { shouldCreateUser: intent === 'sign-up', ...(intent === 'sign-up' ? { data: { full_name: name.trim() } } : {}) };
     try {
-      const { error } = mode === 'email'
-        ? await db.auth.signInWithOtp({ email: value, options })
-        : await db.auth.signInWithOtp({ phone: value, options });
+      const { error } = await db.auth.signInWithOtp({ email: value, options });
       if (error) {
         if (!isResend) setOtpSent(false);
-        setMessage(authErrorMessage(error, mode));
+        setMessage(authErrorMessage(error));
       }
-      else { setResendUntil(Date.now() + 60_000); setSeconds(60); setMessage(mode === 'email' ? 'Check your inbox and spam folder for your one-time code.' : 'Check your phone for your one-time code.'); }
+      else { setOtpSent(true); setResendUntil(Date.now() + 60_000); setSeconds(60); setMessage('Check your inbox and spam folder for your one-time code.'); }
     } catch {
       if (!isResend) setOtpSent(false);
       setMessage('We couldn’t reach the sign-in service. Check your connection and try again.');
@@ -163,14 +146,12 @@ export default function Account() {
   async function verifyCode(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!db || busy || !otpSent) return;
-    const value = mode === 'phone' ? normalizePhone(identifier) : identifier.trim();
-    if (!value) { setMessage('Check the mobile number and request a new code.'); return; }
+    const value = identifier.trim();
+    if (!value) { setMessage('Check your email address and request a new code.'); return; }
     setBusy(true); setMessage('');
     try {
-      const { data, error } = mode === 'email'
-        ? await db.auth.verifyOtp({ email: value, token: otp.trim(), type: 'email' })
-        : await db.auth.verifyOtp({ phone: value, token: otp.trim(), type: 'sms' });
-      if (error) setMessage(authErrorMessage(error, mode));
+      const { data, error } = await db.auth.verifyOtp({ email: value, token: otp.trim(), type: 'email' });
+      if (error) setMessage(authErrorMessage(error));
       else {
         const params = new URLSearchParams(window.location.search);
         if (data.session && params.get('returnTo') === 'gift' && /^[a-z0-9-]{1,200}$/.test(params.get('design') ?? '')) { window.location.replace('/shop/' + params.get('design') + '?' + new URLSearchParams({ size: params.get('size') ?? '' })); return; }
@@ -202,7 +183,6 @@ export default function Account() {
     else { setSignedInAs(null); setAdmin(false); setOtpSent(false); setMessage('You are signed out.'); router.refresh(); }
   }
 
-  function changeMode(next: Mode) { setMode(next); setOtpSent(false); setOtp(''); setIdentifier(''); setMessage(''); }
   function changeIntent(next: 'sign-in' | 'sign-up') { setIntent(next); setOtpSent(false); setOtp(''); setMessage(''); }
 
   return <div className="account-boutique">
@@ -226,19 +206,18 @@ export default function Account() {
           <button className="account-signout" type="button" onClick={signOut} disabled={busy}><LogOut size={19} aria-hidden="true"/>{busy ? 'Signing out…' : 'Sign out'}<ChevronRight size={17} aria-hidden="true"/></button>
         </section>
       </div> : <div className="panel account-panel">
-        <div className="account-methods"><button type="button" className={mode === 'email' ? 'selected' : ''} disabled={busy} aria-pressed={mode === 'email'} onClick={() => changeMode('email')}>Email code</button><button type="button" className={mode === 'phone' ? 'selected' : ''} disabled={busy} aria-pressed={mode === 'phone'} onClick={() => changeMode('phone')}>Mobile code</button></div>
         <h2>{otpSent ? 'Enter your code' : intent === 'sign-up' ? 'Create your account' : 'Welcome back'}</h2>
-        <p>{otpSent ? `Enter your code when it arrives at ${identifier}.` : intent === 'sign-up' ? 'Tell us your name and we’ll send a one-time code.' : `We’ll send a one-time code to your ${mode === 'email' ? 'email' : 'mobile number'}.`}</p>
+        <p>{otpSent ? `Enter your code when it arrives at ${identifier}.` : intent === 'sign-up' ? 'Tell us your name and we’ll send a one-time code.' : 'We’ll send a one-time code to your email.'}</p>
         {otpSent ? <form onSubmit={verifyCode} className="account-form">
           <label className="field">One-time code<input inputMode="numeric" autoComplete="one-time-code" required value={otp} onChange={e => setOtp(e.target.value)} /></label>
           <button className="button primary account-submit" disabled={busy}>{busy ? 'Verifying…' : 'Verify and sign in'}</button>
           <button type="button" className="button outline" disabled={busy || seconds > 0} onClick={() => void sendCode()}>
             {seconds > 0 ? 'Resend code in ' + seconds + 's' : 'Resend code'}
           </button>
-          <button type="button" className="account-signout" disabled={busy} onClick={() => setOtpSent(false)}>Change {mode === 'email' ? 'email' : 'number'}</button>
+          <button type="button" className="account-signout" disabled={busy} onClick={() => setOtpSent(false)}>Change email</button>
         </form> : <form onSubmit={sendCode} className="account-form">
           {intent === 'sign-up' && <label className="field">Full name<input type="text" autoComplete="name" minLength={2} maxLength={100} required value={name} onChange={e => setName(e.target.value)} placeholder="Your full name" /></label>}
-          <label className="field">{mode === 'email' ? 'Email address' : 'Mobile number with country code'}<input type={mode === 'email' ? 'email' : 'tel'} autoComplete={mode === 'email' ? 'email' : 'tel'} required value={identifier} onChange={e => setIdentifier(e.target.value)} placeholder={mode === 'email' ? 'you@example.com' : '+919876543210'} /></label>
+          <label className="field">Email address<input type="email" autoComplete="email" required value={identifier} onChange={e => setIdentifier(e.target.value)} placeholder="you@example.com" /></label>
           <button className="button primary account-submit" disabled={busy}>{intent === 'sign-up' ? 'Create account and send code' : 'Send one-time code'}</button>
         </form>}
         {!otpSent && <p className="account-switch">{intent === 'sign-in' ? 'New to CC Art Works?' : 'Already have an account?'} <button type="button" onClick={() => changeIntent(intent === 'sign-in' ? 'sign-up' : 'sign-in')}>{intent === 'sign-in' ? 'Create an account' : 'Sign in'}</button></p>}

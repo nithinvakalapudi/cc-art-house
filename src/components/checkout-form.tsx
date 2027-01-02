@@ -26,7 +26,7 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 const db = url && key ? createBrowserClient(url, key) : null;
 
-const FREE_DELIVERY_MINIMUM = 2000;
+import { deliveryPrice, freeDeliveryMessage } from '@/lib/delivery-pricing';
 
 
 
@@ -177,7 +177,7 @@ export default function CheckoutForm({ identity, wallet }: { identity: { name: s
 
   const total = items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
 
-  const deliveryFee = deliveryQuote?.priced ? (total >= FREE_DELIVERY_MINIMUM ? 0 : Number(deliveryQuote.fee ?? 0)) : null;
+  const deliveryFee = deliveryQuote?.priced ? deliveryPrice(total, Number(deliveryQuote.fee ?? 0)) : null;
   const estimatedTotal = Math.max(0, total - (promotion?.discount ?? 0)) + (deliveryFee ?? 0) + packingFee;
 
   const eligiblePaise = Math.round((total - (promotion?.discount ?? 0)) * 100);
@@ -303,6 +303,7 @@ export default function CheckoutForm({ identity, wallet }: { identity: { name: s
       <div className="checkout-review-total"><span>Subtotal</span><strong>{money(total)}</strong></div>
       {promotion && <div className="checkout-review-total checkout-discount-row"><span>{promotion.code} discount</span><strong>−{money(promotion.discount)}</strong></div>}
       {rewards > 0 && <div className="checkout-review-total"><span>Wallet rewards</span><strong>−{money(rewards)}</strong></div>}
+      <p className="muted">{freeDeliveryMessage}</p>
       <div className="checkout-review-total" aria-live="polite"><span>Shipping</span><strong>{quotingDelivery ? 'Checking…' : deliveryFee === null ? 'To be confirmed' : deliveryFee === 0 ? 'Free' : money(deliveryFee)}</strong></div>
       {giftWrap && <div className="checkout-review-total"><span>Gift packing</span><strong>{money(packingFee)}</strong></div>}
       <div className="checkout-review-total checkout-boutique-total"><span>{deliveryFee === null ? 'Payable before delivery' : 'Total payable'}</span><strong>{money(rewards > 0 ? cashEstimate : estimatedTotal)}</strong></div>

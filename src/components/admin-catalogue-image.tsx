@@ -2,7 +2,7 @@
 
 import { hasSupportedImageSignature } from '@/lib/image-signature';
 import { createBrowserClient } from '@supabase/ssr';
-import { useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -19,6 +19,14 @@ export default function AdminCatalogueImage({ name, label, initialUrl = '' }: {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [failed, setFailed] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const notifyAfterUpload = useRef(false);
+
+  useEffect(() => {
+    if (!notifyAfterUpload.current) return;
+    notifyAfterUpload.current = false;
+    input.current?.dispatchEvent(new Event('change', { bubbles: true }));
+  }, [value]);
 
   async function upload(event: ChangeEvent<HTMLInputElement>) {
     const picker = event.currentTarget;
@@ -45,6 +53,7 @@ export default function AdminCatalogueImage({ name, label, initialUrl = '' }: {
       const path = user.id + '/' + crypto.randomUUID() + '.' + extension;
       const { error } = await db.storage.from(bucket).upload(path, file, { contentType: file.type });
       if (error) throw error;
+      notifyAfterUpload.current = true;
       setValue(db.storage.from(bucket).getPublicUrl(path).data.publicUrl);
       setMessage('Image uploaded. Save the listing to use it.');
     } catch {
@@ -57,7 +66,7 @@ export default function AdminCatalogueImage({ name, label, initialUrl = '' }: {
   }
 
   return <div className="field">
-    <label className="field">{label}<input name={name} value={value} readOnly={busy}
+    <label className="field">{label}<input ref={input} name={name} value={value} readOnly={busy}
       onChange={event => setValue(event.target.value)} placeholder="https://… or /artist-gallery/image.jpg" /></label>
     <label className="field">Upload {label.toLowerCase()}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={upload} /></label>
     {message && <small role={failed ? 'alert' : 'status'}>{message}</small>}
