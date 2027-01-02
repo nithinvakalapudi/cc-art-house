@@ -15,8 +15,8 @@ export async function POST(request: Request) {
   const db = await serverDb();
   const { data } = await db?.auth.getUser() ?? {};
   if (!data?.user) return Response.json({ error: 'Sign in to get suggestions.' }, { status: 401 });
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) return Response.json({ error: 'Artwork suggestions is temporarily unavailable.' }, { status: 503 });
+  const key = process.env.GEMINI_API_KEY?.trim();
+  if (!key) return Response.json({ error: 'Artwork suggestions are temporarily unavailable.' }, { status: 503 });
   const parsed = input.safeParse(await readBoundedJson(request, 33000).catch(() => null));
   if (!parsed.success) return Response.json({ error: 'Write at least 10 characters about your artwork.' }, { status: 400 });
   const now = Date.now();
@@ -41,17 +41,22 @@ export async function POST(request: Request) {
     });
     if (!response.ok) {
       const failure = await response.json().catch(() => null);
+      const reason = failure?.error?.details?.find((detail: { reason?: string }) => detail.reason)?.reason;
       console.warn('Artwork suggestions provider rejected request', {
         status: response.status,
-        reason: failure?.error?.details?.find((detail: { reason?: string }) => detail.reason)?.reason,
+        reason,
       });
       if (response.status === 429) return Response.json({ error: 'Suggestions are busy right now. Try again shortly or continue manually.' }, { status: 429 });
-      throw new Error('Draft provider request failed');
+      const code = reason === 'API_KEY_INVALID' ? 'provider_key_invalid' : `provider_http_${response.status}`;
+      return Response.json({ error: 'Could not draft preferences. You can continue filling the form manually.', code }, { status: 502 });
     }
     const result = await response.json();
     const parts: { text?: string; thought?: boolean }[] = result.candidates?.[0]?.content?.parts ?? [];
-    return Response.json({ draft: draft.parse(JSON.parse(parts.filter(part => !part.thought).map(part => part.text ?? '').join(''))) });
-  } catch {
-    return Response.json({ error: 'Could not draft preferences. You can continue filling the form manually.' }, { status: 502 });
+    const json = parts.filter(part => !part.thought).map(part => part.text ?? '').join('');
+    const fields = JSON.parse(json);
+    return Response.json({ draft: draft.parse(fields) });
+  } catch (error) {
+    const code = error instanceof SyntaxError || error instanceof z.ZodError ? 'invalid_draft' : 'provider_connection';
+    return Response.json({ error: 'Could not draft preferences. You can continue filling the form manually.', code }, { status: 502 });
   }
 }
