@@ -39,7 +39,15 @@ export async function POST(request: Request) {
         } },
       }),
     });
-    if (!response.ok) throw new Error('Gemini request failed');
+    if (!response.ok) {
+      const failure = await response.json().catch(() => null);
+      console.warn('Artwork suggestions provider rejected request', {
+        status: response.status,
+        reason: failure?.error?.details?.find((detail: { reason?: string }) => detail.reason)?.reason,
+      });
+      if (response.status === 429) return Response.json({ error: 'Suggestions are busy right now. Try again shortly or continue manually.' }, { status: 429 });
+      throw new Error('Draft provider request failed');
+    }
     const result = await response.json();
     const parts: { text?: string; thought?: boolean }[] = result.candidates?.[0]?.content?.parts ?? [];
     return Response.json({ draft: draft.parse(JSON.parse(parts.filter(part => !part.thought).map(part => part.text ?? '').join(''))) });
