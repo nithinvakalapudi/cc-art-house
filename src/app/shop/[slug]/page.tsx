@@ -1,3 +1,4 @@
+import { isMadeToOrderArtwork } from '@/lib/artwork-fulfillment';
 import ProductAvailabilityBadge from '@/components/product-availability-badge';
 import { RecordViewed, RecentlyViewed } from '@/components/shopping-return';
 import GiftDeliveryEstimate from '@/components/gift-delivery-estimate';
@@ -139,14 +140,15 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     <div className="artwork-detail">
       <ArtworkGallery images={images} title={painting.title} />
       <div className="artwork-detail-copy">
-        <span className="craft-eyebrow">ORIGINAL ARTWORK</span><h1>{painting.title}</h1><div className="artwork-price-row">{discount>0&&<s aria-label={`Original price ${priceLabel(painting.original_price)}`}>{priceLabel(painting.original_price)}</s>}<p className="artwork-price">{priceLabel(painting.price)}</p>{discount>0&&<span>{discount}% OFF</span>}</div>
-        <ProductAvailabilityBadge available={painting.available && painting.stock_quantity !== 0} stock={painting.stock_quantity} onRequest={Number(painting.price) === 0}/>
+        <span className="craft-eyebrow">{isMadeToOrderArtwork(painting.slug) ? 'HAND-PAINTED ARTWORK' : 'ORIGINAL ARTWORK'}</span><h1>{painting.title}</h1><div className="artwork-price-row">{discount>0&&<s aria-label={`Original price ${priceLabel(painting.original_price)}`}>{priceLabel(painting.original_price)}</s>}<p className="artwork-price">{priceLabel(painting.price)}</p>{discount>0&&<span>{discount}% OFF</span>}</div>
+        <ProductAvailabilityBadge available={painting.available && painting.stock_quantity !== 0} stock={painting.stock_quantity} madeToOrder={isMadeToOrderArtwork(painting.slug)} onRequest={Number(painting.price) === 0}/>
+        {isMadeToOrderArtwork(painting.slug) && <p>Your artwork is painted by hand after you place your order. The images show an example of the finished piece.</p>}
         {painting.description && <div className="artwork-story"><h2>About the artwork</h2><p>{painting.description}</p>{painting.inspiration&&<p><strong>Inspiration and themes:</strong> {painting.inspiration}</p>}</div>}
         <dl className="artwork-facts">
           {painting.medium&&<div><dt>Artwork type</dt><dd>{painting.medium}</dd></div>}{painting.dimensions&&<div><dt>Dimensions</dt><dd>{painting.dimensions}</dd></div>}{painting.framing_details && <div><dt>Framing</dt><dd>{painting.framing_details}</dd></div>}
           {painting.dispatch_details && <div><dt>Dispatch</dt><dd>{painting.dispatch_details}</dd></div>}
           {painting.creation_hours&&<div><dt>Time to create</dt><dd>{painting.creation_hours} hours</dd></div>}
-          <div><dt>Authenticity</dt><dd>{painting.authenticity_code} · Original {painting.edition_total?`${painting.edition_number||1} of ${painting.edition_total}`:'1 of 1'}</dd></div>
+          {!isMadeToOrderArtwork(painting.slug) && <div><dt>Authenticity</dt><dd>{painting.authenticity_code} · Original {painting.edition_total?`${painting.edition_number||1} of ${painting.edition_total}`:'1 of 1'}</dd></div>}
           {painting.care_instructions&&<div><dt>Care guide</dt><dd>{painting.care_instructions}</dd></div>}{painting.palette?.length>0&&<div><dt>Colour palette</dt><dd>{painting.palette.join(', ')}</dd></div>}{painting.room_tags?.length>0&&<div><dt>Suggested rooms</dt><dd>{painting.room_tags.join(', ')}</dd></div>}
         </dl>
         {artistSource&&<p className="artwork-source"><a href={artistSource.source} target="_blank" rel="noopener noreferrer">See the original artist post ↗</a></p>}

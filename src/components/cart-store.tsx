@@ -1,4 +1,5 @@
 'use client';
+import { isMadeToOrderArtwork } from '@/lib/artwork-fulfillment';
 import Image from 'next/image';
 import { createBrowserClient } from '@supabase/ssr';
 import { GIFT_PACKING_FEE, readGiftPacking, saveGiftPacking } from '@/lib/gift-packing';
@@ -136,6 +137,7 @@ export function CartContents({ catalogue, delivery }: { catalogue: CartCatalogue
           const discount = !item.personalization && price > 0 && Number(listing?.price) === price && regular > price
             ? Math.round(100 * (regular - price) / regular) : 0;
           const availability = listing && (!listing.available || listing.stock_quantity === 0) ? 'Currently unavailable'
+            : isMadeToOrderArtwork(item.slug) ? 'Made to order'
             : listing?.stock_quantity === 1 ? 'One available' : 'Original artwork';
           return <article className="cart-item" key={cartLineKey(item)}>
             <Link href={`/shop/${item.slug}`} className="cart-item-image" aria-label={item.title}>{item.image_url ? <Image width={220} height={220} src={item.image_url} alt=""/> : <span aria-hidden="true">✳</span>}</Link>
